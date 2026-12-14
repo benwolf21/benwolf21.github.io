@@ -1,0 +1,112 @@
+// Run with node --test qa/browser.mjs. No server or live customer data.
+import {before, after, test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {fileURLToPath} from 'node:url'
+import {chromium} from 'playwright-core'
+
+const origin='https://portfolio.test'
+let browser
+before(async()=>{browser=await chromium.launch({channel:'chrome'})})
+after(async()=>{await browser?.close()})
+
+async function scenario(t,path,width){
+  const page=await browser.newPage({viewport:{width,height:820},serviceWorkers:'block'})
+  const errors=[]
+  page.setDefaultTimeout(5000)
+  page.on('pageerror',error=>errors.push(error.message))
+  t.after(async()=>{
+    await page.close()
+    assert.deepEqual(errors,[])
+  })
+  // Serve only the three exercises and their shared assets from this checkout.
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url())
+    const file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname
+    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
+      errors.push('Unexpected request: '+url.pathname)
+      return route.abort()
+    }
+    const contentType=file.endsWith('.mjs')?'text/javascript':undefined
+    await route.fulfill({path:fileURLToPath(new URL('..'+file,import.meta.url)),contentType})
+  })
+  await page.goto(origin+path)
+  return page
+}
+
+async function checkWidth(page){
+  const dimensions=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth])
+  assert.equal(dimensions[0],dimensions[1],'Page should fit without horizontal scrolling')
+}
+
+async function download(page,name){
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()])
+  assert.equal(file.suggestedFilename(),name)
+  const text=await readFile(await file.path(),'utf8')
+  await file.delete()
+  return text
+}
+
+test('Support: reject the wrong response and export the resolved case in French',async t=>{
+  const page=await scenario(t,'/counter/#en-4',375)
+  await page.getByRole('button',{name:'Confirm one complete order'}).click()
+  assert.equal(await page.locator('#handoff').isVisible(),false)
+  await page.getByRole('button',{name:/Pause preparation/}).press('Enter')
+  await page.locator('#switch').click()
+  await page.getByRole('button',{name:/Suspendre la préparation/,pressed:true}).waitFor()
+  await checkWidth(page)
+  const report=await download(page,'bakery-case-fr-4.txt')
+  assert.match(report,/Gardez la commande nº 624 ouverte/)
+  assert.ok(report.includes('routing-diff.sql'))
+  assert.ok(report.trimEnd().endsWith('/counter/#fr-4'))
+  assert.doesNotMatch(report,/Confirm one complete order|#318/)
+  await page.goBack()
+  await page.getByRole('button',{name:/Pause preparation/,pressed:true}).waitFor()
+})
+
+test('Pilot: a failed restore overrides approval in the downloaded handoff',async t=>{
+  const page=await scenario(t,'/pilot/#en-3',1280)
+  await page.getByRole('button',{name:/Ask the shift lead/}).click()
+  for(const key of ['orders','routing','restore']){
+    await page.locator('#check-'+key).selectOption('verified')
+  }
+  assert.match(await page.locator('#outcome').innerText(),/Recommend one more/)
+  const first=await download(page,'bakery-en-3.txt')
+  assert.match(first,/Recommend one more supervised shift/)
+  await page.locator('#check-restore').selectOption('failed')
+  await page.locator('#language').click()
+  await page.getByText(/^Suspendez l’essai\./).waitFor()
+  assert.equal(await page.locator('#check-restore').inputValue(),'failed')
+  const report=await download(page,'bakery-fr-3.txt')
+  const outcome=await page.locator('#outcome').innerText()
+  assert.equal(report.split('\n\n')[2],outcome,'Export must lead with the current decision')
+  assert.match(report,/restauré.* — Échec/)
+  assert.doesNotMatch(report,/Proposez un service|Recommend one more/)
+  await page.locator('#next').click()
+  await page.waitForURL('**/pilot/#fr-1')
+  await page.locator('#rounds a[href="#fr-3"]').click()
+  await page.getByRole('button',{name:/Proposer une extension/}).click()
+  assert.deepEqual(await page.locator('select').evaluateAll(nodes=>nodes.map(n=>n.value)),
+    ['unknown','unknown','unknown'])
+  await checkWidth(page)
+})
+
+test('Import: distinguish a missing match from a swap and reset after correction',async t=>{
+  const page=await scenario(t,'/imports/#fr',320)
+  const pick=(i,value)=>page.locator('select').nth(i).selectOption(value)
+  const decision=()=>page.locator('#decision').innerText()
+  assert.equal(await decision(),'Suspendre l’import')
+  await checkWidth(page)
+  await pick(1,'003')
+  assert.equal(await decision(),'Vérifier les destinataires')
+  await page.locator('#language').click()
+  await page.getByText('Check the recipients',{exact:true}).waitFor()
+  await pick(2,'003')
+  await pick(1,'002')
+  assert.equal(await decision(),'Ready for a test import')
+  assert.equal(await page.locator('td.flag').count(),0)
+  await checkWidth(page)
+  await page.locator('#reset').click()
+  assert.equal(await decision(),'Hold the import')
+  assert.equal(await page.locator('td.flag').count(),2)
+})
