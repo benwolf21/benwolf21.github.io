@@ -1,0 +1,20 @@
+name: Wolf Halo player
+on:
+  pull_request:
+    paths: ["halo/**", "tests/player.test.mjs", ".github/workflows/halo.yml"]
+  push:
+    branches: [main]
+    paths: ["halo/**", "tests/player.test.mjs", ".github/workflows/halo.yml"]
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/player.test.mjs
