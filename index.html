@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ben Abrahami — Technical Support, Software QA &amp; Music Technology</title>
-<meta name="description" content="Explore a live bakery order system, bilingual support examples and audio software verification by Ben Abrahami in Los Angeles.">
+<title>Ben Abrahami — Software QA, Technical Support &amp; Implementation</title>
+<meta name="description" content="Explore Ben Abrahami’s work in software QA, technical support and customer success. Investigate an order, inspect SQL and review a rollout.">
 <link rel="alternate" hreflang="en" href="https://benwolf21.github.io/">
 <link rel="alternate" hreflang="fr" href="https://benwolf21.github.io/fr.html">
 <meta name="theme-color" content="#f9f7f0"><link rel="stylesheet" href="style.css">
@@ -17,8 +17,8 @@
 <section class="intro">
 <div class="copy"><div class="eyebrow">Los Angeles　 /　 English &amp; French</div>
 <h1>Technical support <em>&amp; software QA</em></h1>
-<p>I help people get software working in English and French. At the bakery, that means getting the right message onto a birthday cake. In the studio, it means finding out why a mix sounds different.</p>
-<div class="actions"><a class="cta" href="https://benwolf21.github.io/bakery-orders/">Try Bakery Orders <span>↗</span></a><a href="halo/#lab">Try the audio QA lab ↗</a></div>
+<p>A cashier taps Submit twice. Should the kitchen make two cakes? I trace problems like this from the customer’s screen to the database, then test the fix.</p>
+<div class="actions"><a class="cta" href="counter/">Try the support desk <span>↗</span></a><a href="https://benwolf21.github.io/bakery-orders/">Open Bakery Orders ↗</a></div>
 </div>
 <a class="showcase" href="#tour" aria-label="Watch the Bakery Orders walkthrough"><img class="first" src="assets/order.png" alt="The counter sees the order and its balance"><img class="second" src="assets/baker.png" alt="The baker sees the cake inscription"><span>01　 /　 BAKERY ORDERS</span></a>
 </section>
@@ -26,14 +26,14 @@
 <div class="studies">
 <article><strong>01　 /　 Support in two languages</strong><h3>Where’s the cake ticket?</h3><p>Signing in as a baker opened the order form. The ticket was there, one tab away. The fix opens the correct queue and clears the previous worker’s selection.</p><a href="https://github.com/benwolf21/technical-support-portfolio/blob/main/knowledge-base/cake-ticket.md">Read the English and French replies ↗</a></article>
 <article><strong>02　 /　 SQL and API testing</strong><h3>Did the order go in twice?</h3><p>Compare two requests and trace seven items through the kitchen. Decide when to confirm an order, check with the shift lead or investigate a missing ticket.</p><a href="counter/">Work the support desk ↗</a></article>
-<article><strong>03　 /　 Audio verification</strong><h3>Why does the loop drift?</h3><p>Inspect two eight-second WAV files, then simulate a sample-rate error. See how the same number of frames can add more than 700 milliseconds to playback.</p><a href="halo/#lab">Inspect the WAV files ↗</a></article>
-<article><strong>04　 /　 Music technology</strong><h3>Where did the bass go?</h3><p>Hear a stereo export with a silent left channel. Try three fixes and see why two moving meters can still hide a missing instrument.</p><a href="halo/channel/">Restore the missing part ↗</a><a style="margin-top:.6rem" href="uriel/">Compare EQ modes ↗</a></article>
+<article><strong>03　 /　 Data recovery</strong><h3>Where did my shifts go?</h3><p>Work Hours could show a blank ledger when it couldn’t read saved shifts. The Mac app now blocks edits until the data is safe to open.</p><a href="https://github.com/benwolf21/work-hours/pull/1">See the recovery tests ↗</a></article>
+<article><strong>04　 /　 SQL investigation</strong><h3>Right count, wrong station?</h3><p>Swap a cake and a tart in a test database. Both teams still see one item. Compare each order line with its intended destination to spot the error.</p><a href="https://github.com/benwolf21/technical-support-portfolio/blob/main/troubleshooting/retries.md#when-the-totals-match">Follow the SQL investigation ↗</a></article>
 <article><strong>05　 /　 Customer success</strong><h3>Is the team ready to switch?</h3><p>Compare three fictional trials. Find the missing cake inscription behind a faster median time and prepare a handoff for the shift lead.</p><a href="pilot/">Review the rollout ↗</a></article>
 <article><strong>06　 /　 Regression testing</strong><h3>Why did Cancel mark an order paid?</h3><p>A canceled selection cleared a $6 balance in a training database. Follow the reproduction, the fix and the SQL check for affected entries.</p><a href="https://github.com/benwolf21/technical-support-portfolio/blob/main/troubleshooting/cancel-payment.md">Trace the payment bug ↗</a></article>
 </div></section>
 <section id="tour"><div><div class="eyebrow">Product walkthrough</div><h2>One order.<br>Three teams.</h2><p>Follow a birthday order from the counter to the baker’s screen. The browser demo runs on your device with fictional data.</p><a href="https://github.com/benwolf21/technical-support-portfolio/blob/main/implementation/handoff.md">See the onboarding exercise ↗</a></div>
 <figure><video controls playsinline preload="none" poster="assets/cover.jpg" aria-label="Bakery Orders walkthrough"><source src="assets/tour.mp4" type="video/mp4"><track kind="captions" label="English" srclang="en" src="assets/tour.vtt" default><track kind="subtitles" label="Français" srclang="fr" src="assets/tour.fr.vtt"></video><figcaption>Synthetic narration · English captions · <span lang="fr">Sous-titres français</span><br><a href="transcript.html">Transcript</a> · <a lang="fr" href="transcript.html#fr">Transcription en français</a></figcaption></figure></section>
-<section id="about"><div><div class="eyebrow">About Ben</div><h2>From the studio<br>to the counter</h2></div><div><p>I’ve spent 12 years as a music producer and recording engineer. Working with artists taught me to ask precise questions and listen for the detail that matters. Today I also handle counter and custom orders in English and French.</p><p>I’m interested in bilingual technical support, quality assurance and product training, especially in music technology. My project work includes requirements, screen design and hands-on testing. I direct AI coding tools, including Claude Code and Codex, which generate much of the code.</p><p><a href="https://github.com/benwolf21/convert-flower">Convert Flower ↗</a>　<a href="https://github.com/benwolf21/work-hours">Work Hours ↗</a>　<a href="https://benwolf21.github.io/wolf-mixing/">Music ↗</a></p></div></section>
+<section id="about"><div><div class="eyebrow">About Ben</div><h2>From the counter<br>to the test case</h2></div><div><p>I take custom orders at a bakery in Los Angeles, in English and French. I mapped how changes reach the kitchen and turned the tricky handoffs into requirements and test cases.</p><p>I’m interested in software QA, technical support, implementation and customer success. I design workflows and test the results. Claude Code and Codex generate much of the code under my direction.</p><p><a href="https://github.com/benwolf21/technical-support-portfolio">Support cases ↗</a>　<a href="https://github.com/benwolf21/work-hours">Work Hours ↗</a></p></div></section>
 </main>
 <footer><a href="mailto:benjaminabrahami@gmail.com">benjaminabrahami@gmail.com</a><nav aria-label="Contact"><a href="https://www.linkedin.com/in/benjamin-abrahami/">LinkedIn ↗</a><a href="https://github.com/benwolf21">GitHub ↗</a><a href="Benjamin-Abrahami-Resume.pdf">Résumé ↗</a></nav></footer>
 </body></html>

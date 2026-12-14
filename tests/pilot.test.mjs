@@ -26,9 +26,9 @@ test('empty and unsuccessful trials never yield a zero-second pass',()=>{
   assert.equal(review({paper:[],app:[]}).decision,'repeat')
   assert.equal(review({paper:[],app:[{id:'X',seconds:9}]}).decision,'repeat')
 })
-test('portfolio links directly to the review and the timing lab',()=>{
+test('portfolio links directly to the review and support desk',()=>{
   const home=readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  for(const url of ['pilot/','halo/#lab']) assert.ok(home.includes('href="'+url+'"'))
+  for(const url of ['pilot/','counter/']) assert.ok(home.includes('href="'+url+'"'))
 })
 
 test('only three verified checks allow a supervised shift and any failure stops it',async()=>{
