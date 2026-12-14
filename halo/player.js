@@ -42,7 +42,11 @@ function select(i){
 }
 $('#a').onclick=()=>select(0)
 $('#b').onclick=()=>select(1)
-$('#switch').onclick=()=>{french=!french;render()}
+$('#switch').onclick=()=>{location.hash=french?'#en':'#fr'}
+window.addEventListener('hashchange',()=>{
+ french=location.hash==='#fr'
+ render()
+})
 play.onclick=async()=>{
  if(pending)return
  cancelled=false

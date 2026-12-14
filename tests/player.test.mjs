@@ -5,7 +5,8 @@ import { runInNewContext } from 'node:vm'
 
 const script = readFileSync(new URL('../halo/player.js', import.meta.url), 'utf8')
 
-function player() {
+function player(hash='') {
+  const location={hash}
   const elements = new Map()
   const listeners = {}
   const drawing = {clearRect(){}, fillRect(){}}
@@ -32,7 +33,7 @@ function player() {
   }
   const delayed = Promise.withResolvers()
   runInNewContext(script, {
-    document, AudioContext, location:{hash:''},
+    document, AudioContext, location, window:{addEventListener:document.addEventListener},
     requestAnimationFrame(){}, cancelAnimationFrame(){}, matchMedia:()=>({matches:false}),
     fetch:async name=> {
       if(name==='peaks.json') return {json:async()=>[[],[]]}
@@ -41,6 +42,8 @@ function player() {
     }
   })
   return {
+    location, language:()=>document.documentElement.lang, toggle:find('#switch'),
+    navigate(hash){location.hash=hash; listeners.hashchange()},
     play:find('#play'), starts, release:delayed.resolve, state:()=>engine.state,
     visibility(hidden){document.hidden=hidden; listeners.visibilitychange()}
   }
@@ -70,6 +73,26 @@ test('hiding an active player pauses it until an explicit resume', async () => {
   p.visibility(false)
   assert.equal(p.state(),'suspended')
   await p.play.click()
+  assert.equal(p.state(),'running')
+  assert.equal(p.starts.length,2)
+})
+
+test('language links survive reload and history without restarting the loop', async () => {
+  const p=player('#fr')
+  assert.equal(p.language(),'fr')
+  p.release()
+  await p.play.click()
+  p.toggle.click()
+  assert.equal(p.location.hash,'#en')
+  p.navigate(p.location.hash)
+  assert.equal(p.language(),'en')
+  p.toggle.click()
+  assert.equal(p.location.hash,'#fr')
+  assert.equal(player(p.location.hash).language(),'fr')
+  p.navigate('#fr')
+  assert.equal(p.language(),'fr')
+  p.navigate('')
+  assert.equal(p.language(),'en')
   assert.equal(p.state(),'running')
   assert.equal(p.starts.length,2)
 })
