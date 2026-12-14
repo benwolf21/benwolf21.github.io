@@ -1,4 +1,4 @@
-import {render,differences} from './render.mjs'
+import {render,differences,isolate} from './render.mjs'
 import {inspect} from '../inspect.mjs'
 
 const copy={
@@ -6,6 +6,9 @@ const copy={
   back:'← Audio QA lab',label:'Music technology / Support exercise',title:'Where did the left channel go?',
   brief:'“Both meters move in my session, but I only hear the high notes after export.” Compare the original with the exported WAV. Can you restore the bass part without changing the melody?',
   method:'Generated stereo clips · 3 seconds · 48 kHz · 24-bit PCM. Use the meters or listen. Each test starts from the same fault.',
+  listen:'Listen to A and B',monitor:['Stereo','Left','Right'],
+  quiet:'B is silent on the left. Keep the volume where it is and compare with A.',
+  hint:'Choose one side to hear it through both speakers. Meters and WAV downloads stay stereo.',
   ref:'A · Original',out:'B · Test export',question:'Try a fix and check both channels',
   sides:['Left','Right'],silent:'Silent',download:'Download WAV',counter:'Try the support desk →',
   options:['Copy right to left','Raise gain by 6 dB','Reconnect the left source','Reset fault'],
@@ -20,6 +23,9 @@ const copy={
   back:'← Labo audio',label:'Technologie musicale / Assistance',title:'Où est passé le canal gauche ?',
   brief:'« Les deux vumètres bougent dans ma session, mais après l’export je n’entends que les aigus. » Comparez l’original et le WAV exporté. Pouvez-vous retrouver la basse sans modifier la mélodie ?',
   method:'Extraits stéréo générés · 3 secondes · 48 kHz · PCM 24 bits. Observez les niveaux ou écoutez. Chaque essai reprend le même défaut.',
+  listen:'Écouter A et B',monitor:['Stéréo','Gauche','Droite'],
+  quiet:'Le canal gauche de B est muet. Gardez le même volume et comparez avec A.',
+  hint:'Choisissez un canal pour l’entendre sur les deux haut-parleurs. Les vumètres et les fichiers WAV restent en stéréo.',
   ref:'A · Original',out:'B · Export de test',question:'Essayez une correction et vérifiez les deux canaux',
   sides:['Gauche','Droite'],silent:'Silence',download:'Télécharger le WAV',counter:'Passer au service client →',
   options:['Copier la droite à gauche','Ajouter 6 dB de gain','Reconnecter la source gauche','Rétablir le défaut'],
@@ -52,17 +58,37 @@ const clips=['source','export'].map((id,i)=>{
  const audio=make('audio'),link=make('a')
  audio.controls=true
  audio.preload='metadata'
- audio.onplay=()=>players.forEach(other=>{if(other!==audio)other.pause()})
+ audio.onplay=()=>{if(!audio.paused)players.forEach(other=>{if(other!==audio)other.pause()})}
  players.push(audio)
  box.append(audio,link)
  return {audio,link,tracks}
+})
+
+let monitor=0
+const controls=[...document.querySelectorAll('#monitor button')]
+function listen(clip){
+ if(clip.preview) URL.revokeObjectURL(clip.preview)
+ clip.preview=monitor===0?null:URL.createObjectURL(
+  new Blob([isolate(clip.bytes,monitor-1)],{type:'audio/wav'}))
+ clip.audio.src=clip.preview||clip.url
+}
+controls.forEach((control,i)=>{
+ control.onclick=()=>{
+  if(monitor===i)return
+  monitor=i
+  players.forEach(player=>player.pause())
+  clips.forEach(listen)
+  update()
+ }
 })
 
 function load(index,bytes,name){
  const clip=clips[index]
  if(clip.url) URL.revokeObjectURL(clip.url)
  clip.url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}))
- clip.audio.src=clip.link.href=clip.url
+ clip.bytes=bytes
+ clip.link.href=clip.url
+ listen(clip)
  clip.link.download='stereo-'+name+'.wav'
  clip.info=inspect(bytes,{local:true})
  const pcm=new DataView(bytes)
@@ -100,14 +126,20 @@ function update(){
  const t=copy[lang], french=lang==='fr'
  document.documentElement.lang=lang
  document.title=t.title+' · Ben Abrahami'
- for(const key of ['back','label','title','brief','method','ref','out','question','reply','note','save','counter'])get(key).textContent=t[key]
+ for(const key of ['listen','hint','back','label','title','brief','method','ref','out','question','reply','note','save','counter'])get(key).textContent=t[key]
  Object.assign(get('switch'),{textContent:french?'English':'Français',lang:french?'en':'fr',href:french?'#en':'#fr'})
  document.querySelector('footer a:last-child').href=french?'../../fr.html#work':'../../#work'
  get('counter').href='../../counter/'+(french?'#fr':'')
  get('back').href=french?'../#fr':'../#lab'
+ if(monitor===1 && clips[1].info.peaks[0]===-Infinity)get('hint').textContent=t.quiet+' '+t.hint
+ controls.forEach((control,i)=>{
+  control.textContent=t.monitor[i]
+  control.setAttribute('aria-pressed',String(monitor===i))
+ })
  clips.forEach(({audio,link,tracks,info},i)=>{
   const name=i?t.out:t.ref
-  audio.setAttribute('aria-label',name)
+  const silent=monitor!==0 && info.peaks[monitor-1]===-Infinity
+  audio.setAttribute('aria-label',name+' · '+t.monitor[monitor]+(silent?' · '+t.silent:''))
   link.textContent=t.download+' · '+(i?'B':'A')
   tracks.forEach(({label,level},side)=>{
    label.textContent=t.sides[side]

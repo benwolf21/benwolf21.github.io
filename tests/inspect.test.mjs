@@ -154,3 +154,26 @@ test('two moving meters cannot substitute for an exact repair',async()=>{
   assert.deepEqual(differences(a,render('reroute')),[0,0])
   assert.throws(()=>render('unknown'))
 })
+
+test('solo monitoring preserves stereo evidence and copies all three sample bytes',async()=>{
+  const {render,isolate}=await import('../halo/channel/render.mjs')
+  for(const mode of ['source','missing','duplicate','boost','reroute']){
+    const original=render(mode)
+    const snapshot=original.slice(0)
+    for(const side of [0,1]){
+      const preview=isolate(original,side)
+      assert.deepEqual(preview.slice(0,44),snapshot.slice(0,44))
+      const raw=new Uint8Array(snapshot)
+      const heard=new Uint8Array(preview)
+      for(let at=44;at<raw.length;at+=6){
+        for(let i=0;i<3;i++){
+          const expected=raw[at+3*side+i]
+          if(heard[at+i]!==expected||heard[at+3+i]!==expected)
+            assert.fail(mode+' wrong monitor sample at byte '+at)
+        }
+      }
+      assert.deepEqual(original,snapshot)
+    }
+  }
+  assert.throws(()=>isolate(render('source'),2),RangeError)
+})
