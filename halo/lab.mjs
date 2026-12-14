@@ -58,6 +58,8 @@ const inputs=[get('firstClip'),get('secondClip')]
 function update(){
   const lang=location.hash==='#fr'?'fr':'en'
   const t=copy[lang]
+  get('channelCase').textContent=lang==='fr'?'Exercice · Retrouvez le canal gauche →':'Practice case · Restore a missing left channel →'
+  get('channelCase').href=lang==='fr'?'channel/#fr':'channel/'
   for (const id of ['labTitle','labIntro','simulate','save','demoMode','localMode','privacy','firstLabel','secondLabel','clearClips']) get(id).textContent=t[id]
   get('demoMode').setAttribute('aria-pressed',String(!local))
   get('localMode').setAttribute('aria-pressed',String(local))
