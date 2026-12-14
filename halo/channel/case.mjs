@@ -129,8 +129,10 @@ function update(){
  for(const key of ['listen','hint','back','label','title','brief','method','ref','out','question','reply','note','save','counter'])get(key).textContent=t[key]
  Object.assign(get('switch'),{textContent:french?'English':'Français',lang:french?'en':'fr',href:french?'#en':'#fr'})
  document.querySelector('footer a:last-child').href=french?'../../fr.html#work':'../../#work'
+ get('verify').textContent=french?'Vérifier les WAV avec Python ↗':'Verify the WAVs with Python ↗'
+ get('verify').hash=french?'le-retour-des-deux-vumètres-suffit-il':''
  get('counter').href='../../counter/'+(french?'#fr':'')
- get('back').href=french?'../#fr':'../#lab'
+ get('back').href=french?'../#lab-fr':'../#lab'
  if(monitor===1 && clips[1].info.peaks[0]===-Infinity)get('hint').textContent=t.quiet+' '+t.hint
  controls.forEach((control,i)=>{
   control.textContent=t.monitor[i]
