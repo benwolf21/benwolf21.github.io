@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:auto;padding:0 5vw;color:#123833;background:#f9f7f0;font:17px/1.5 system-ui,sans-serif;max-width:1220px}
+a,summary{color:#116254;text-underline-offset:4px;font-weight:600}
+button,summary{cursor:pointer;min-height:46px}
+button{background:transparent;font:inherit;font-weight:600;color:inherit;border:1px solid #9caea6;border-radius:9px;padding:10px 16px}
+button:hover{border-color:currentColor}
+:focus-visible{outline:3px solid #c55a26;outline-offset:3px}
+header,.row,#cases{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid #c8d3c9;margin-bottom:36px}
+#switch,#progress,footer{font-size:15px}
+.kicker,h3{font:600 13px/1.4 ui-monospace,monospace;color:#156353;text-transform:uppercase;letter-spacing:.09em}
+h1,h2{font:normal clamp(36px,5vw,68px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:12px 0}
+h2{font-size:clamp(25px,3vw,34px);margin-top:0}
+#intro,footer{color:#435c56}
+#intro{max-width:68ch}
+.row{margin:26px 0 15px}
+#cases button[aria-pressed=true]{background:#123833;color:white;border-color:#123833}
+.desk{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+section{min-width:0;border-radius:16px;padding:clamp(18px,2.4vw,32px);border:1px solid #d5ded6;background:#fffefa}
+#question{padding:0 0 0 16px;border-left:3px solid #d19852;margin:19px 0 26px}
+table{width:100%;border-collapse:collapse;margin:8px 0 20px;font:15px/1.5 ui-monospace,monospace}
+th,td{text-align:left;border-bottom:1px solid #e0e5dc;padding:9px 0}
+th{font:600 14px system-ui;color:#49615d}
+th:last-child,td:last-child{text-align:right}
+summary{padding:11px 0}
+#orders p{font-size:16px;margin:8px 0}
+.action{background:#e7efe8}
+#choices{display:grid;gap:10px;margin-top:18px}
+#choices button{background:#fbfdfb;text-align:left}
+#choices button[aria-pressed=true],#next{background:#135c50;color:white}
+#feedback{color:#834117;font-weight:600}
+#feedback.ok{color:#12574c}
+#handoff{border-top:1px solid #b8cec4}
+footer{margin:24px 0 50px}
+footer a{display:inline-block;margin:0 20px 10px 0}
+@media(max-width:800px){.desk{grid-template-columns:1fr}header{margin-bottom:24px}#cases button{padding:8px 10px}table,th{font-size:13px}body{font-size:16px}}
