@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uriel EQ · Listening room · Ben Abrahami</title>
+<meta name="description" content="Hear one original loop through two EQ modes and inspect how much bass survives a 90 Hz low cut.">
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="room.css">
+<script type="module" src="room.mjs"></script>
+</head>
+<body>
+<header><a href="../#work">← Ben Abrahami</a><a href="https://github.com/benwolf21/uriel-eq">Uriel EQ source ↗</a></header>
+<main>
+<small>URIEL EQ　 /　 LISTENING ROOM</small>
+<h1>What survives a 90 Hz cut?</h1>
+<p>Follow the bass under the keys. Switch from the original loop to the two EQ modes without restarting the beat. The difference between modes is subtle.</p>
+<section aria-label="Listen to the loop">
+<div class="line"><h2>Vocal Air</h2><span>80 BPM　 /　 2 bars</span></div>
+<div id="wave" aria-hidden="true"><canvas width="1600" height="156"></canvas><i></i></div>
+<div class="modes" role="group" aria-label="Audio version">
+<button aria-pressed="true">Dry</button><button aria-pressed="false">Normal</button><button aria-pressed="false">Linear</button>
+</div>
+<div class="line controls"><button id="play">Play loop</button>
+<label><input id="trim" type="checkbox" checked> Match RMS level</label></div>
+<div role="status" id="status">Dry · Original instrumental loop</div>
+</section>
+<section aria-labelledby="measure">
+<small>BENCH TEST　 /　 48 kHz</small>
+<h2 id="measure">Where the curves separate</h2>
+<p>Choose a test tone to compare the editor’s curve with the actual output. These are separate tone measurements, independent of the player’s level matching.</p>
+<svg viewBox="0 0 640 218" aria-hidden="true"></svg>
+<label class="line" for="tone">Test frequency <output id="hz" for="tone"></output></label>
+<input type="range" min="0" max="10" step="1" value="0" id="tone">
+<div id="readings"><div>Editor<b></b></div><div>Normal<b></b></div><div>Linear<b></b></div></div>
+<p id="result" role="status"></p>
+<details><summary>How the comparison works</summary>
+<p>The static Vocal Air bands include a 90 Hz low cut, a dip at 300 Hz, a boost at 5 kHz and a high shelf at 11 kHz. Clarity and Resonance are off so you hear the filters in isolation.</p>
+<p>Linear mode uses a 2,048-point transform. At 48 kHz its bins sit 23.44 Hz apart. A low tone spans several bins with different gains on the steep slope. Near 50 Hz this leaves more bass than the editor curve suggests.</p>
+<p>Codex generated the original instrumental sketch for this test. The JUCE processor rendered a second pass after one warm-up loop. Each file starts at the same beat after removing 58 samples of delay in normal mode and 2,106 in linear mode. RMS matching turns down the louder files to the quietest average signal level. Perceived loudness can still differ.</p>
+<p><a href="https://github.com/benwolf21/uriel-eq/pull/3">Inspect the measurement code ↗</a></p>
+</details>
+</section>
+<details><summary>Download the untrimmed loops</summary><p>Mono WAV · 48 kHz · 16-bit · 6 seconds</p>
+<div class="line"><a download href="dry.wav">Dry</a><a download href="normal.wav">Normal</a><a download href="linear.wav">Linear</a></div></details>
+<noscript>Use the WAV downloads to compare the three versions without JavaScript.</noscript>
+</main>
+<footer><a href="../halo/">Hear Wolf Halo →</a><a href="../halo/channel/">Try the stereo test →</a></footer>
+</body></html>
