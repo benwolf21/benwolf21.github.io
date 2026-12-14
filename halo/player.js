@@ -12,6 +12,7 @@ const fr={
 const texts=[...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent])
 let french=location.hash==='#fr',choice=0,ctx,buffers,started,playing=false,gains=[],pending=false,failed=false,raf
 const waves=[[],[]]
+let cancelled=false
 function render(){
  document.documentElement.lang=french?'fr':'en'
  for(const [e,en] of texts)e.textContent=french?fr[e.dataset.t]:en
@@ -43,6 +44,8 @@ $('#a').onclick=()=>select(0)
 $('#b').onclick=()=>select(1)
 $('#switch').onclick=()=>{french=!french;render()}
 play.onclick=async()=>{
+ if(pending)return
+ cancelled=false
  pending=true;failed=false;render()
  try{
   ctx??=new AudioContext()
@@ -55,6 +58,12 @@ play.onclick=async()=>{
      if(!r.ok)throw Error('audio')
      return ctx.decodeAudioData(await r.arrayBuffer())
     }))
+   }
+   if(cancelled||document.hidden){
+    await ctx.suspend()
+    return
+   }
+   if(started===undefined){
     started=ctx.currentTime+.04
     buffers.forEach((buf,j)=>{
      const src=ctx.createBufferSource(),gain=ctx.createGain()
@@ -64,9 +73,16 @@ play.onclick=async()=>{
    }
    playing=true
   }
- }catch(e){failed=true}
- pending=false;render()
+ }catch(e){
+  failed=true
+ }finally{
+  pending=false;render()
+ }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!pending)play.click()})
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)return
+ if(pending)cancelled=true
+ else if(playing)play.click()
+})
 fetch('peaks.json').then(r=>r.json()).then(data=>{waves.splice(0,2,...data);draw()})
 render()
