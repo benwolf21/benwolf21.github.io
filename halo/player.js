@@ -50,6 +50,7 @@ function cancelLoading(){
  download?.abort()
 }
 function render(){
+ $('header a').href=french?'../fr.html#work':'../#work'
  document.documentElement.lang=french?'fr':'en'
  for(const [e,en] of texts)e.textContent=french?fr[e.dataset.t]:en
  $('#switch').textContent=french?'English':'Français'
