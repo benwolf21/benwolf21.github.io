@@ -1,3 +1,4 @@
+import {loadLoops} from './loops.mjs'
 import {tones} from './tones.mjs'
 const $=s=>document.querySelector(s)
 const names=['Dry','Normal','Linear']
@@ -57,21 +58,6 @@ function stop(){
   play.textContent='Play loop'
   status.textContent='Stopped · '+names[selected]
 }
-async function load(signal){
-  const clips=await Promise.all(names.map(async name=>{
-    const res=await fetch(name.toLowerCase()+'.wav',{signal})
-    if(!res.ok)throw Error('Missing audio')
-    const buffer=await ctx.decodeAudioData(await res.arrayBuffer())
-    if(buffer.numberOfChannels!==1||Math.abs(buffer.duration-6)>.001)throw Error('Invalid loop')
-    let sum=0
-    for(const x of buffer.getChannelData(0))sum+=x*x
-    if(!Number.isFinite(sum)||sum<=0)throw Error('Invalid samples')
-    return {buffer,rms:Math.sqrt(sum/buffer.length)}
-  }))
-  const min=Math.min(...clips.map(c=>c.rms))
-  for(const c of clips)c.scale=min/c.rms
-  return clips
-}
 play.onclick=async()=>{
   if(job||channels.length)return stop()
   const request=job=new AbortController()
@@ -81,7 +67,7 @@ play.onclick=async()=>{
     ctx??=new AudioContext()
     await ctx.resume()
     if(job!==request)return
-    const decoded=files||await load(request.signal)
+    const decoded=files||await loadLoops(ctx,request.signal)
     if(job!==request)return
     files=decoded
     start=ctx.currentTime+.05
@@ -94,8 +80,8 @@ play.onclick=async()=>{
       source.start(start)
       channels.push({source,gain})
     }
-    job=null
     play.textContent='Stop'
+    job=null
     refresh()
     progress()
   }catch{
