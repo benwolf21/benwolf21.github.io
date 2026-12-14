@@ -27,3 +27,11 @@ export function review(round) {
     [app,paper].some(group=>group.independent<group.total)
   return {app,paper,paired,total:people.size,decision:failed?'pause':repeat?'repeat':'review'}
 }
+
+// Simulated checks for a supervised shift. A failed check overrides unknowns.
+export const checks=['orders','routing','restore']
+export function readiness(results){
+  if(checks.some(key=>results[key]==='failed'))return 'stop'
+  if(checks.every(key=>results[key]==='verified'))return 'supervised'
+  return 'hold'
+}

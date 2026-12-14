@@ -30,3 +30,16 @@ test('portfolio links directly to the review and the timing lab',()=>{
   const home=readFileSync(new URL('../index.html',import.meta.url),'utf8')
   for(const url of ['pilot/','halo/#lab']) assert.ok(home.includes('href="'+url+'"'))
 })
+
+test('only three verified checks allow a supervised shift and any failure stops it',async()=>{
+  const {readiness}=await import('../pilot/review.mjs')
+  const states=['unknown','failed','verified']
+  for(const orders of states)for(const routing of states)for(const restore of states){
+    const results={orders,routing,restore}
+    const values=Object.values(results)
+    const expected=values.includes('failed')?'stop':values.includes('unknown')?'hold':'supervised'
+    assert.equal(readiness(results),expected,JSON.stringify(results))
+  }
+  assert.equal(readiness({orders:'verified',restore:'verified'}),'hold')
+  assert.equal(readiness({orders:'verified',routing:'verified',restore:'yes'}),'hold')
+})
