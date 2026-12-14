@@ -56,7 +56,11 @@ const copy={
 let files, pending, failed=false, report, local=false
 const inputs=[get('firstClip'),get('secondClip')]
 function update(){
-  const lang=location.hash==='#fr'?'fr':'en'
+  const french=['#fr','#lab-fr'].includes(location.hash)
+  const lang=french?'fr':'en'
+  Object.assign(get('labLanguage'),{
+    href:french?'#lab':'#lab-fr',lang:french?'en':'fr',textContent:french?'English':'Français'
+  })
   const t=copy[lang]
   get('channelCase').textContent=lang==='fr'?'Exercice · Retrouvez le canal gauche →':'Practice case · Restore a missing left channel →'
   get('channelCase').href=lang==='fr'?'channel/#fr':'channel/'
@@ -170,7 +174,10 @@ get('save').onclick=()=>{
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
-window.addEventListener('hashchange',update)
-update()
-get('lab').hidden=false
-if(location.hash==='#lab')get('lab').scrollIntoView()
+function navigate(){
+  update()
+  get('lab').hidden=false
+  if(['#lab','#lab-fr'].includes(location.hash))get('lab').scrollIntoView()
+}
+window.addEventListener('hashchange',navigate)
+navigate()

@@ -33,7 +33,9 @@ test('both homepages expose the same six studies in the same order',()=>{
  const fr=read('fr.html')
  assert.equal(paths(page).length,6)
  assert.deepEqual(paths(page).map(path=>path.split('#')[0]),paths(fr).map(path=>path.split('#')[0]))
- for(const route of ['counter/','halo/','halo/channel/','pilot/']){
+ assert.ok(paths(fr).includes('halo/#lab-fr'))
+ assert.ok(paths(page).includes('halo/#lab'))
+ for(const route of ['counter/','halo/channel/','pilot/']){
    assert.ok(paths(fr).includes(route+'#fr'))
  }
  assert.ok(page.includes('href="fr.html" lang="fr"'))

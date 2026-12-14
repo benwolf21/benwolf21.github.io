@@ -154,3 +154,12 @@ test('the player sets the return language without waiting for the WAV inspector'
   p.navigate('#fr')
   assert.equal(p.back.href,'../fr.html#work')
 })
+
+test('deep links to the timing lab keep the player in the same language',()=>{
+  const p=player('#lab-fr')
+  assert.equal(p.language(),'fr')
+  p.navigate('#lab')
+  assert.equal(p.language(),'en')
+  p.navigate('#lab-fr')
+  assert.equal(p.language(),'fr')
+})

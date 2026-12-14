@@ -10,7 +10,7 @@ const fr={
  qa:'Consulter les six tests audio (en anglais) ↗',code:'Code source du limiteur ↗',note:'Démo sur une boucle synthétisée. Codex a contribué à l’audio, aux tests, au code et au texte.'
 }
 const texts=[...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent])
-let french=location.hash==='#fr',choice=0,ctx,buffers,started,playing=false,gains=[],pending=false,failed=false,raf
+let french=['#fr','#lab-fr'].includes(location.hash),choice=0,ctx,buffers,started,playing=false,gains=[],pending=false,failed=false,raf
 const waves=[[],[]]
 let cancelled=false, download
 const bins=375
@@ -86,7 +86,7 @@ $('#a').onclick=()=>select(0)
 $('#b').onclick=()=>select(1)
 $('#switch').onclick=()=>{location.hash=french?'#en':'#fr'}
 window.addEventListener('hashchange',()=>{
- french=location.hash==='#fr'
+ french=['#fr','#lab-fr'].includes(location.hash)
  render()
 })
 play.onclick=async()=>{
