@@ -35,3 +35,25 @@ export function readiness(results){
   if(checks.every(key=>results[key]==='verified'))return 'supervised'
   return 'hold'
 }
+
+// Once the lead has checks to review, their current outcome supersedes the quiz answer.
+export function handoff(stats,results,t,seconds){
+  const lines=[]
+  if(stats.decision==='review'){
+    lines.push(t[readiness(results)],t.replies[2],t.simulate+'\n'+checks.map(key=>{
+      const state=results[key]
+      const index=state==='verified'?1:state==='failed'?2:0
+      return t.checks[key]+' — '+t.states[index]
+    }).join('\n'))
+  }else{
+    const index=stats.decision==='pause'?0:1
+    lines.push(t.options[index],t.replies[index])
+  }
+  const summary=['paper','app'].map(key=>{
+    const m=stats[key]
+    return t[key]+' · '+seconds(m.median)+' · '+m.passed+'/'+m.total+' '+t.passed+
+      ' · '+m.independent+'/'+m.total+' '+t.independent
+  })
+  lines.push(t.evidence+'\n'+summary.join('\n'),t.both+' · '+stats.paired+'/'+stats.total,t.note)
+  return lines
+}
