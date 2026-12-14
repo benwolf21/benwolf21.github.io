@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url),'utf8')
+const readable = path => existsSync(new URL("../"+path,import.meta.url))
 const page = read('index.html')
 const transcript = read('transcript.html')
 
@@ -25,4 +26,32 @@ test('both tour tracks match the transcript and use the same cue boundaries', ()
     })
   }
   assert.deepEqual(check('en','assets/tour.vtt'),check('fr','assets/tour.fr.vtt'))
+})
+
+test('both homepages expose the same six studies in the same order',()=>{
+ const paths=html=>Array.from(html.matchAll(/<article>.*?href="([^"]+)"/g),match=>match[1])
+ const fr=read('fr.html')
+ assert.equal(paths(page).length,6)
+ assert.deepEqual(paths(page).map(path=>path.split('#')[0]),paths(fr).map(path=>path.split('#')[0]))
+ for(const route of ['counter/','halo/','halo/channel/','pilot/']){
+   assert.ok(paths(fr).includes(route+'#fr'))
+ }
+ assert.ok(page.includes('href="fr.html" lang="fr"'))
+ assert.ok(fr.includes('href="./" lang="en"'))
+ assert.ok(fr.includes('href="transcript.html#fr"'))
+ assert.ok(transcript.includes('href="fr.html#tour"'))
+})
+
+test('video defaults follow page language and local files exist',()=>{
+ for(const [lang,html] of [['en',page],['fr',read('fr.html')]]){
+  assert.ok(html.includes('<html lang="'+lang+'">'))
+  const defaults=html.match(/<track [^>]* default>/g)
+  assert.equal(defaults.length,1)
+  assert.ok(defaults[0].includes('srclang="'+lang+'"'))
+  for(const [,url] of html.matchAll(/(?:src|href|poster)="([^"]+)"/g)){
+   if(/^(https?:|mailto:|#)/.test(url))continue
+   const path=url.split('#')[0]
+   assert.ok(readable(path.endsWith('/')?path+'index.html':path),path)
+  }
+ }
 })
