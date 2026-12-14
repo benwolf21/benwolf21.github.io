@@ -12,18 +12,59 @@ const fr={
 const texts=[...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent])
 let french=location.hash==='#fr',choice=0,ctx,buffers,started,playing=false,gains=[],pending=false,failed=false,raf
 const waves=[[],[]]
-let cancelled=false
+let cancelled=false, download
+const bins=375
+
+// Use the decoded audio if the optional preview is unavailable or malformed.
+function envelope(buffer){
+ const result=Array(bins).fill(0)
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const samples=buffer.getChannelData(c)
+  for(let i=0;i<samples.length;i++){
+   const bin=Math.floor(i*bins/samples.length)
+   result[bin]=Math.max(result[bin],Math.abs(samples[i]))
+  }
+ }
+ return result
+}
+
+async function preview(){
+ try{
+  const response=await fetch('peaks.json')
+  if(!response.ok)return
+  const data=await response.json()
+  if(!Array.isArray(data)||data.length!==2||!data.every(row=>
+   Array.isArray(row)&&row.length===bins&&row.every(x=>Number.isFinite(x)&&x>=0&&x<=1)
+  ))return
+  if(!buffers){
+   waves.splice(0,2,...data)
+   draw()
+  }
+ }catch{
+  // Listening is still available. Playback will generate both envelopes.
+ }
+}
+
+function cancelLoading(){
+ cancelled=true
+ download?.abort()
+}
 function render(){
  document.documentElement.lang=french?'fr':'en'
  for(const [e,en] of texts)e.textContent=french?fr[e.dataset.t]:en
  $('#switch').textContent=french?'English':'Français'
  $('#switch').lang=french?'en':'fr'
- play.disabled=pending
- play.textContent=pending?'…':playing?'Ⅱ Pause':french?'▶ Écouter':'▶ Play'
+ play.disabled=pending&&!download
+ if(download)play.textContent=french?'Annuler le chargement':'Cancel loading'
+ else if(pending)play.textContent=french?'Un instant…':'Please wait…'
+ else if(playing)play.textContent='Ⅱ Pause'
+ else if(failed)play.textContent=french?'Réessayer':'Retry playback'
+ else play.textContent=french?'▶ Écouter':'▶ Play'
  $('#peak').textContent=(french?'Crête  ':'Peak  ')+(choice?'−14.02':'−7.45').replace('.',french?',':'.')+' dBFS'
  $('#a').setAttribute('aria-pressed',choice===0)
  $('#b').setAttribute('aria-pressed',choice===1)
- $('#tip').textContent=failed?(french?'Lecture impossible. Réessayez ou téléchargez les WAV ci-dessous.':'Playback failed. Retry or download the WAV files below.'):(french?['A · Repérez les crêtes de la grosse caisse au début de chaque mesure.','B · Les crêtes sont plus basses. Distinguez-vous mieux le clavier entre les coups ?']:['A · Listen for the sharp kick at the start of each bar.','B · The peaks are lower. Can you hear more of the keys between kicks?'])[choice]
+ if(download)$('#tip').textContent=french?'Chargement des deux pistes…':'Loading both tracks…'
+ else $('#tip').textContent=failed?(french?'Lecture impossible. Réessayez ou téléchargez les WAV ci-dessous.':'Playback failed. Retry or download the WAV files below.'):(french?['A · Repérez les crêtes de la grosse caisse au début de chaque mesure.','B · Les crêtes sont plus basses. Distinguez-vous mieux le clavier entre les coups ?']:['A · Listen for the sharp kick at the start of each bar.','B · The peaks are lower. Can you hear more of the keys between kicks?'])[choice]
  draw()
 }
 function draw(){
@@ -31,7 +72,7 @@ function draw(){
  const pos=started===undefined?0:Math.max(0,ctx.currentTime-started)%8/8
  g.clearRect(0,0,1500,270)
  for(let i=0;i<16;i++){g.fillStyle=i%4?'#172c42':'#31455b';g.fillRect(i*1500/16,0,2,270)}
- waves[choice].forEach((v,i)=>{g.fillStyle=i<pos*375?'#c4f7e2':choice?'#72b6ff':'#93c9ff';g.fillRect(i*4,135-292*v,3,Math.max(2,584*v))})
+ waves[choice].forEach((v,i)=>{g.fillStyle=i<pos*bins?'#c4f7e2':choice?'#72b6ff':'#93c9ff';g.fillRect(i*4,135-292*v,3,Math.max(2,584*v))})
  g.fillStyle='#fff';g.fillRect(1500*pos,0,3,270)
  if(playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(draw)
 }
@@ -48,8 +89,12 @@ window.addEventListener('hashchange',()=>{
  render()
 })
 play.onclick=async()=>{
- if(pending)return
+ if(pending){
+  if(download)cancelLoading()
+  return
+ }
  cancelled=false
+ if(!buffers)download=new AbortController()
  pending=true;failed=false;render()
  try{
   ctx??=new AudioContext()
@@ -57,11 +102,16 @@ play.onclick=async()=>{
   else{
    await ctx.resume()
    if(!buffers){
-    buffers=await Promise.all(['dry','halo'].map(async name=>{
-     const r=await fetch(name+'.wav')
+    const {signal}=download
+    const decoded=await Promise.all(['dry','halo'].map(async name=>{
+     const r=await fetch(name+'.wav',{signal})
      if(!r.ok)throw Error('audio')
      return ctx.decodeAudioData(await r.arrayBuffer())
     }))
+    if(!cancelled){
+     if(!waves[0].length)waves.splice(0,2,...decoded.map(envelope))
+     buffers=decoded
+    }
    }
    if(cancelled||document.hidden){
     await ctx.suspend()
@@ -78,15 +128,18 @@ play.onclick=async()=>{
    playing=true
   }
  }catch(e){
-  failed=true
+  download?.abort()
+  failed=!cancelled
+  if(ctx&&!playing&&ctx.state==='running')await ctx.suspend().catch(()=>{})
  }finally{
+  download=undefined
   pending=false;render()
  }
 }
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)return
- if(pending)cancelled=true
+ if(pending)cancelLoading()
  else if(playing)play.click()
 })
-fetch('peaks.json').then(r=>r.json()).then(data=>{waves.splice(0,2,...data);draw()})
+preview()
 render()
