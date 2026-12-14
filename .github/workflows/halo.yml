@@ -1,10 +1,10 @@
 name: Wolf Halo player
 on:
   pull_request:
-    paths: ["halo/**", "tests/player.test.mjs", "tests/inspect.test.mjs", ".github/workflows/halo.yml"]
+    paths: ["halo/**", "uriel/**", "tests/uriel.test.mjs", "tests/player.test.mjs", "tests/inspect.test.mjs", ".github/workflows/halo.yml"]
   push:
     branches: [main]
-    paths: ["halo/**", "tests/player.test.mjs", "tests/inspect.test.mjs", ".github/workflows/halo.yml"]
+    paths: ["halo/**", "uriel/**", "tests/uriel.test.mjs", "tests/player.test.mjs", "tests/inspect.test.mjs", ".github/workflows/halo.yml"]
 permissions:
   contents: read
 jobs:
@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/player.test.mjs tests/inspect.test.mjs
+      - run: node --test tests/uriel.test.mjs tests/player.test.mjs tests/inspect.test.mjs
