@@ -35,10 +35,10 @@ test('both homepages expose the same six studies in the same order',()=>{
  assert.deepEqual(paths(page).map(path=>path.split('#')[0]),paths(fr).map(path=>path.split('#')[0]))
  for(const html of [page,fr]){
    assert.ok(paths(html).includes('https://github.com/benwolf21/work-hours/pull/1'))
-   assert.ok(paths(html).some(path=>path.endsWith('/retries.md#when-the-totals-match')))
+   assert.ok(paths(html).includes(html===fr?'imports/#fr':'imports/'))
    assert.equal(new Set(paths(html)).size,6)
  }
- for(const route of ['counter/','pilot/']){
+ for(const route of ['counter/','pilot/','imports/']){
    assert.ok(paths(fr).includes(route+'#fr'))
  }
  assert.ok(page.includes('href="fr.html" lang="fr"'))
@@ -93,4 +93,26 @@ test('every visible transcript timestamp matches its corresponding caption start
     }
     assert.equal(index,cues.length)
   }
+})
+
+test('all 27 contact assignments separate missing matches from incorrect ownership',async()=>{
+  const {accounts,inspect,original}=await import('../imports/reconcile.mjs')
+  assert.deepEqual(inspect(original).rows.map(row=>row.state),['verified','multiple','missing'])
+  const decisions={hold:0,review:0,ready:0}
+  for(const a of accounts)for(const b of accounts)for(const c of accounts){
+    const mapping=[a,b,c]
+    const result=inspect(mapping)
+    assert.equal(result.output,3)
+    const expected=new Set(mapping).size<3?'hold':mapping.join()===accounts.join()?'ready':'review'
+    assert.equal(result.decision,expected,mapping.join())
+    decisions[result.decision]++
+    for(const row of result.rows){
+      assert.ok(row.contacts.every(index=>mapping[index]===row.account))
+      assert.equal(row.contacts.length,mapping.filter(id=>id===row.account).length)
+    }
+  }
+  assert.deepEqual(decisions,{hold:21,review:5,ready:1})
+  const html=read('imports/index.html')
+  assert.ok(html.includes('/retries.md#when-the-totals-match'))
+  assert.ok(html.includes('/convert-flower/blob/main/docs/reconcile.md'))
 })

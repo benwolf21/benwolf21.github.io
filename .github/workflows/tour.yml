@@ -1,10 +1,10 @@
 name: Bakery tour
 on:
   pull_request:
-    paths: ["assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
   push:
     branches: [main]
-    paths: ["assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
 permissions:
   contents: read
 jobs:
