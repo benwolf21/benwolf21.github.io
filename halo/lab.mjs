@@ -1,11 +1,11 @@
-import {inspect,compare} from './inspect.mjs'
+import {inspect,compare,readPair,durationLabel} from './inspect.mjs'
 
 const get=id=>document.getElementById(id)
 const copy={
   en:{
     labTitle:'Will these loops stay in sync?',
     labIntro:'Check the two WAV files before your browser changes their sample rate for playback.',
-    measure:'Inspect WAV files', working:'Reading files…', retry:'Retry inspection',
+    measure:'Inspect WAV files', retry:'Retry inspection',
     simulate:'Simulate a 44.1 kHz header on B',
     headings:['Measurement','A · Original','B · Limited'],
     metrics:['Sample rate','Frames','Duration','Peak · dBFS'],
@@ -14,12 +14,18 @@ const copy={
     length:'Frame counts differ. Check the export selection, leading silence and effect tails.',
     scenario:'Only the declared rate changes in this simulation. The samples and the player stay untouched.',
     delay:'Duration difference (B − A)', save:'Save report', failure:'Could not verify both stereo PCM16 files. Check your connection and try again.',
+    demoMode:'Demo pair',localMode:'My WAV files',firstLabel:'A · Reference',secondLabel:'B · Export',
+    privacy:'Choose two stereo 16-bit PCM WAV clips, up to 16 MiB each. They stay on this device. Reports omit names. The player above always plays the demo.',
+    clearClips:'Clear files',cancel:'Cancel inspection',localTitle:'Local comparison',localAction:'Compare my clips',
+    localError:'Check both clips. Use standard stereo 16-bit PCM WAV files up to 16 MiB each.',
+    same:'Both clips have the same duration. Check the first and last transients for alignment.',
+    converted:'Different rates and frame counts give the same duration. This is consistent with sample-rate conversion. Check the first transient before assuming a timing problem.',
     live:'Measured files', test:'Simulation'
   },
   fr:{
     labTitle:'Ces boucles resteront-elles synchronisées ?',
     labIntro:'Vérifiez les deux fichiers WAV avant que le navigateur adapte leur fréquence d’échantillonnage à votre appareil.',
-    measure:'Analyser les WAV', working:'Lecture des fichiers…', retry:'Réessayer',
+    measure:'Analyser les WAV', retry:'Réessayer',
     simulate:'Simuler un en-tête à 44,1 kHz sur B',
     headings:['Mesure','A · Original','B · Avec limiteur'],
     metrics:['Fréquence','Trames','Durée','Crête · dBFS'],
@@ -28,26 +34,40 @@ const copy={
     length:'Le nombre de trames diffère. Vérifiez la plage exportée, le silence initial et la fin des effets.',
     scenario:'La simulation modifie uniquement la fréquence déclarée. Les échantillons et la lecture restent inchangés.',
     delay:'Écart de durée (B − A)', save:'Enregistrer le rapport', failure:'Impossible de vérifier les deux fichiers PCM 16 bits stéréo. Vérifiez votre connexion et réessayez.',
+    demoMode:'Exemple',localMode:'Mes fichiers WAV',firstLabel:'A · Référence',secondLabel:'B · Export',
+    privacy:'Choisissez deux extraits WAV PCM stéréo 16 bits de 16 Mio maximum chacun. Ils restent sur cet appareil. Le rapport omet les noms. Le lecteur du haut joue toujours la démo.',
+    clearClips:'Effacer la sélection',cancel:'Annuler l’analyse',localTitle:'Comparaison locale',localAction:'Comparer mes extraits',
+    localError:'Vérifiez les deux extraits. Utilisez des WAV PCM stéréo 16 bits standard de 16 Mio maximum chacun.',
+    same:'Les durées sont identiques. Vérifiez l’alignement de la première et de la dernière attaque.',
+    converted:'La fréquence et le nombre de trames diffèrent, mais les durées sont identiques. Une conversion de fréquence peut expliquer ce résultat. Vérifiez la première attaque.',
     live:'Fichiers mesurés', test:'Simulation'
   }
 }
-let files, busy=false, failed=false, report
+let files, pending, failed=false, report, local=false
+const inputs=[get('firstClip'),get('secondClip')]
 function update(){
   const lang=location.hash==='#fr'?'fr':'en'
   const t=copy[lang]
-  for (const id of ['labTitle','labIntro','simulate','save']) get(id).textContent=t[id]
-  get('measure').textContent=busy?t.working:failed?t.retry:t.measure
-  get('measure').disabled=busy
+  for (const id of ['labTitle','labIntro','simulate','save','demoMode','localMode','privacy','firstLabel','secondLabel','clearClips']) get(id).textContent=t[id]
+  get('demoMode').setAttribute('aria-pressed',String(!local))
+  get('localMode').setAttribute('aria-pressed',String(local))
+  get('labIntro').hidden=local
+  get('localFiles').hidden=!local
+  get('simulation').hidden=local
+  get('measure').textContent=pending?t.cancel:local?t.localAction:failed?t.retry:t.measure
   get('measure').hidden=!!files
   get('result').hidden=!files
-  get('fault').textContent=failed?t.failure:''
-  if(!files)return
+  get('fault').textContent=failed?(local?t.localError:t.failure):''
+  if(!files){
+    for(const id of ['readings','timing','diagnosis']) get(id).replaceChildren()
+    return
+  }
   const simulated=get('mistag').checked
   const [a,b]=files
   const {candidate,seconds,deltaMs,issue}=compare(a,b,simulated)
   const fmt=(n,d=0)=>n.toLocaleString(lang,{minimumFractionDigits:d,maximumFractionDigits:d})
   const rows=[
-    t.headings,
+    local?[t.headings[0],t.firstLabel,t.secondLabel]:t.headings,
     [t.metrics[0],fmt(a.rate)+' Hz',fmt(candidate.rate)+' Hz'],
     [t.metrics[1],fmt(a.frames),fmt(candidate.frames)],
     [t.metrics[2],fmt(a.frames/a.rate,3)+' s',fmt(seconds,3)+' s'],
@@ -64,33 +84,58 @@ function update(){
       row.append(cell)
     })
   })
-  const status=(simulated?t.test:t.live)+' · '+t.delay+' = '+fmt(deltaMs,1)+' ms'
+  const status=(local?t.localTitle:simulated?t.test:t.live)+' · '+t.delay+' = '+(local?durationLabel(deltaMs,lang):fmt(deltaMs,1)+' ms')
   get('timing').textContent=status
-  get('timing').classList.toggle('warning',issue!=='match')
-  const advice=t[issue]+(simulated?' '+t.scenario:'')
+  get('timing').classList.toggle('warning',deltaMs!==0)
+  const advice=local && deltaMs===0 ? (issue==='rate'?t.converted:t.same) :
+    t[issue]+(simulated?' '+t.scenario:'')
   get('diagnosis').textContent=advice
   report=['Wolf Halo · '+t.labTitle,'https://benwolf21.github.io/halo/#'+lang,
-    'A · dry.wav    B · halo.wav','',status,'',...rows.map(row=>row.join('\t')),'',advice,''].join('\n')
+    local?t.localTitle:'A · dry.wav    B · halo.wav','',status,'',...rows.map(row=>row.join('\t')),'',advice,''].join('\n')
 }
+function reset(clear=false){
+  pending?.abort()
+  pending=files=report=undefined
+  failed=false
+  get('mistag').checked=false
+  if(clear) for(const input of inputs) input.value=''
+  update()
+}
+get('demoMode').onclick=()=>{if(local){local=false;reset(true)}}
+get('localMode').onclick=()=>{if(!local){local=true;reset(true)}}
+get('clearClips').onclick=()=>{reset(true);inputs[0].focus()}
+for(const input of inputs) input.onchange=()=>reset()
+
 get('measure').onclick=async()=>{
-  busy=true
+  if(pending){reset();return}
+  const job=new AbortController()
+  pending=job
   failed=false
   update()
   try{
-    files=await Promise.all(['dry.wav','halo.wav'].map(async path=>{
-      const response=await fetch(path)
-      if(!response.ok)throw Error(path)
-      return inspect(await response.arrayBuffer())
-    }))
-  }catch{failed=true}
-  finally{busy=false;update()}
-  if(files)get('mistag').focus({preventScroll:true})
+    const result=local?await readPair(inputs.map(input=>input.files[0]),job.signal):
+      await Promise.all(['dry.wav','halo.wav'].map(async path=>{
+        const response=await fetch(path,{signal:job.signal})
+        if(!response.ok)throw Error(path)
+        return inspect(await response.arrayBuffer())
+      }))
+    if(pending===job)files=result
+  }catch{
+    if(pending===job){failed=true;job.abort()}
+  }finally{
+    if(pending===job){
+      const focused=document.activeElement===get('measure')
+      pending=undefined
+      update()
+      if(files&&focused)get(local?'timing':'mistag').focus()
+    }
+  }
 }
 get('mistag').onchange=update
 get('save').onclick=()=>{
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}))
-  link.download=get('mistag').checked?'halo-simulation.txt':'halo-qa.txt'
+  link.download=local?'wav-comparison.txt':get('mistag').checked?'halo-simulation.txt':'halo-qa.txt'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }

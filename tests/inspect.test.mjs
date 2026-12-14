@@ -40,3 +40,41 @@ test('odd metadata chunks include their padding byte',()=>{
   new DataView(bytes.buffer).setUint32(4,bytes.length-8,true)
   assert.deepEqual(inspect(bytes.buffer),a)
 })
+
+test('local comparison retains only numbers, including for silence',async()=>{
+  const {readPair}=await import('../halo/inspect.mjs')
+  const silent=wav('dry')
+  new Uint8Array(silent).fill(0,44)
+  const pair=[new Blob([silent]),new Blob([wav('halo')])]
+  const result=await readPair(pair,new AbortController().signal)
+  assert.deepEqual(result,[{rate:48000,frames:384000,peak:-Infinity},b])
+})
+
+test('missing, empty and oversized inputs fail before either clip is read',async()=>{
+  const {readPair,limit}=await import('../halo/inspect.mjs')
+  let reads=0
+  const file={size:500,arrayBuffer(){reads++;return wav('halo')}}
+  for(const bad of [undefined,{size:0},{size:limit+1}]){
+    await assert.rejects(readPair([file,bad],new AbortController().signal),RangeError)
+  }
+  assert.equal(reads,0)
+})
+
+test('cancellation during the first read skips the second file',async()=>{
+  const {readPair}=await import('../halo/inspect.mjs')
+  const controller=new AbortController()
+  let reads=0
+  const file={size:500,arrayBuffer(){reads++;controller.abort();return wav('dry')}}
+  await assert.rejects(readPair([file,file],controller.signal),{name:'AbortError'})
+  assert.equal(reads,1)
+})
+
+test('single-frame and smaller differences retain their direction in both languages',async()=>{
+  const {durationLabel}=await import('../halo/inspect.mjs')
+  const delta=compare(a,{...b,frames:b.frames-1}).deltaMs
+  assert.equal(durationLabel(delta,'en'),'-0.021 ms')
+  assert.equal(durationLabel(-delta,'fr'),'0,021 ms')
+  assert.equal(durationLabel(0,'en'),'0.0 ms')
+  assert.equal(durationLabel(-0.00012,'fr'),'-1,2E-4 ms')
+  assert.equal(durationLabel(0.00012,'en'),'1.2E-4 ms')
+})

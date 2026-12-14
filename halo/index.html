@@ -15,10 +15,14 @@ h2{text-wrap:balance;font-size:23px;letter-spacing:-.02em;margin:28px 0 4px}deta
 @media(max-width:575px){#play{width:100%}.choice{display:flex;width:100%;gap:8px}.choice button{flex:1;padding:12px 4px;font-size:14px}canvas{height:100px}main{margin:24px 0}section{margin:19px 0}}
 #lab{background:#131f2f}
 #lab h2{margin:8px 0}
+#lab [hidden]{display:none}
+#localFiles input{display:block;width:100%;max-width:100%;font-size:16px;padding-bottom:12px}
+#localFiles input::file-selector-button{padding:10px;border:0;border-radius:6px;background:#c9e4fb;color:#132334}
+#lab :focus-visible{outline:3px solid #ffe0a7;outline-offset:4px}
 #lab label{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:48px}
 #mistag{width:20px;height:20px;flex:none;accent-color:#92ceff}
 #readings{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:clamp(13px,2vw,16px)}
-#readings :is(td,th){padding:10px 2px;border-bottom:1px solid #354d67;text-align:right}
+#readings :is(td,th){padding:10px 2px;border-bottom:1px solid #354d67;text-align:right;overflow-wrap:anywhere}
 #readings tr>*:first-child{text-align:left;font-weight:400}
 #timing{color:#bef6de;font-weight:600}
 #timing.warning,#fault{color:#ffd193}
@@ -48,12 +52,21 @@ h2{text-wrap:balance;font-size:23px;letter-spacing:-.02em;margin:28px 0 4px}deta
 <small>WOLF HALO　 /　 QA</small>
 <h2 id="labTitle"></h2>
 <p id="labIntro"></p>
+<div class="row"><button id="demoMode"></button><button id="localMode"></button></div>
+<div id="localFiles" hidden>
+<p id="privacy"></p>
+<label for="firstClip" id="firstLabel"></label>
+<input type="file" accept=".wav,audio/wav" id="firstClip" aria-describedby="privacy">
+<label for="secondClip" id="secondLabel"></label>
+<input type="file" accept=".wav,audio/wav" id="secondClip" aria-describedby="privacy">
+<button id="clearClips"></button>
+</div>
 <button id="measure"></button>
 <p id="fault" role="alert"></p>
 <div id="result" hidden>
-<label><input type="checkbox" id="mistag"><span id="simulate"></span></label>
+<label id="simulation"><input type="checkbox" id="mistag"><span id="simulate"></span></label>
 <table id="readings" aria-labelledby="labTitle"></table>
-<div role="status" aria-atomic="true"><p id="timing"></p><p id="diagnosis"></p></div>
+<div role="status" aria-atomic="true"><p id="timing" tabindex="-1"></p><p id="diagnosis"></p></div>
 <button id="save"></button>
 </div>
 </section>

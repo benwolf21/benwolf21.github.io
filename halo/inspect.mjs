@@ -40,3 +40,26 @@ export function compare(a,b,simulate=false) {
   const issue=a.rate!==candidate.rate ? 'rate' : a.frames!==candidate.frames ? 'length' : 'match'
   return {candidate,seconds,deltaMs,issue}
 }
+
+// Bound the memory used by the browser. Read one clip at a time and keep
+// only its measurements. Neither a file name nor a path enters the result.
+export const limit=16*1024*1024
+export async function readPair(pair,signal) {
+  if(pair.length!==2 || pair.some(file=>!file || !file.size || file.size>limit)) {
+    throw new RangeError('Choose two clips within the size limit')
+  }
+  const results=[]
+  for(const file of pair){
+    signal.throwIfAborted()
+    const data=await file.arrayBuffer()
+    signal.throwIfAborted()
+    results.push(inspect(data))
+  }
+  return results
+}
+
+export function durationLabel(ms,lang) {
+  // A single frame at 48 kHz is only 0.021 ms.
+  if(ms!==0 && Math.abs(ms)<0.001) return ms.toLocaleString(lang,{notation:'scientific',maximumSignificantDigits:3})+' ms'
+  return ms.toLocaleString(lang,{minimumFractionDigits:1,maximumFractionDigits:3})+' ms'
+}
