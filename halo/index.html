@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wolf Halo • Ben Abrahami</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:940px;padding:0 5%;background:#101722;color:#eef5ff;font:17px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+a{color:#a6d6ff;text-underline-offset:4px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:24px 0}header{border-bottom:1px solid #304156}h1{font-size:clamp(32px,5vw,56px);line-height:1.06;letter-spacing:-.045em;margin:12px 0 20px}p{color:#c5d3e4;max-width:65ch;margin:12px 0}
+small,.label{color:#8fc9ff;letter-spacing:.12em;font:600 13px/1.5 ui-monospace,monospace}main{margin:38px 0}section{margin:28px 0;padding:clamp(16px,3vw,28px);border-radius:18px;border:1px solid #354d67;background:linear-gradient(120deg,#203550,#152232)}
+canvas{width:100%;height:135px;display:block;margin:18px 0;background:#0d1726;border-radius:7px}
+button{cursor:pointer;background:#172437;color:#d8e6fa;line-height:1.25;font-family:inherit;font-size:16px;font-weight:600;border:1px solid #607797;padding:13px 18px;border-radius:10px;min-height:48px}
+button:hover{border-color:#eff8ff}button[aria-pressed=true]{background:#92ceff;color:#101722;border-color:#92ceff}
+#play{background:#bef6de;color:#0c3533;border-color:#bef6de;min-width:125px}#play:disabled{opacity:.7}#switch{font-size:14px;padding:8px 13px;min-height:40px}
+h2{text-wrap:balance;font-size:23px;letter-spacing:-.02em;margin:28px 0 4px}details{margin-top:24px;border-block:1px solid #304156;padding:18px 0}summary{cursor:pointer;font-weight:600}
+#peak{font-variant-numeric:tabular-nums}#tip{font-size:16px;margin:18px 0 0;color:#edf4ff}footer{font-size:14px}
+@media(max-width:575px){#play{width:100%}.choice{display:flex;width:100%;gap:8px}.choice button{flex:1;padding:12px 4px;font-size:14px}canvas{height:100px}main{margin:24px 0}section{margin:19px 0}}
+</style>
+<header><a href="../">← Ben Abrahami</a><button id="switch" lang="fr">Français</button></header>
+<main>
+<div class="label">WOLF HALO　 /　 A·B</div>
+<h1 data-t="title">What happened to the kick?</h1>
+<p data-t="intro">Start the loop. Switch between A and B on the same beat. Listen to the first instant of each kick, then the space between hits.</p>
+<section aria-label="Wolf Halo">
+<div class="row"><small>120 BPM　 /　 48 kHz</small><span id="peak"></span></div>
+<canvas width="1500" height="270" aria-hidden="true"></canvas>
+<div class="row"><button id="play">▶ Play</button>
+<div class="choice"><button aria-pressed="true" id="a" data-t="a">A · Original</button>
+<button aria-pressed="false" id="b" data-t="b">B · Limited</button></div></div>
+<p id="tip" role="status"></p>
+</section>
+<h2 data-t="question">Why match the volume?</h2>
+<p data-t="answer">It’s easy to prefer a louder mix. Both clips measure −21.0 LUFS integrated. The limiter brings the kick’s peak closer to the rest of the groove. If the attack loses too much punch, raise the threshold and listen again.</p>
+<details><summary data-t="method">How I’d check a customer’s mix</summary>
+<p data-t="ask">Does the change happen in the session or only after export? Bypass the limiter, match playback loudness and compare the same four bars. If the issue only affects the export, compare a WAV with the compressed copy before changing the mix.</p>
+<p data-t="tech">These are pre-rendered files. Wolf Halo ran in Punchy mode with a −14 dB threshold, −1 dB ceiling, 125 ms release and 1 ms look-ahead. The output peaked at −1.02 dBFS before playback matching. The waveforms share a fixed scale.</p>
+<a href="dry.wav" download>A · WAV</a>　<a href="halo.wav" download>B · WAV</a></details>
+<footer><a href="https://github.com/benwolf21/technical-support-portfolio/tree/main/audio" data-t="qa">Read the six-case QA report ↗</a><a href="https://github.com/benwolf21/wolf-halo-rust" data-t="code">Limiter source ↗</a></footer>
+<p style="font-size:14px" data-t="note">Portfolio demo with a synthesized loop. Codex assisted with the audio, testing, code and copy.</p>
+</main>
+<script src="player.js"></script></html>
