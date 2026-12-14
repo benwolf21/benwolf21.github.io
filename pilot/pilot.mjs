@@ -1,4 +1,4 @@
-import {rounds,review,checks,readiness} from './review.mjs'
+import {rounds,review,checks,readiness,handoff} from './review.mjs'
 
 const el=id=>document.getElementById(id)
 const choices=['pause','repeat','review']
@@ -36,7 +36,7 @@ const en={
   replies:[
     'Please keep the paper register in use. A revised inscription never reached the baker. I’ll compare the saved message with the kitchen ticket on the same test server, coach the team on finding the queue and repeat the read-back without prompts.',
     'Please keep the trial on this shift. Let’s have P03 try the app and P04 try paper, then check that everyone can complete the handoff independently before comparing times.',
-    'All three staff members completed the task independently. Before extending the trial, could we check open orders, kitchen routing and recovery together? The paper register remains our official record.'
+    'The paper register remains our official record throughout the trial.'
   ]
 }
 const fr={
@@ -69,7 +69,7 @@ const fr={
   replies:[
     'Gardons le registre papier. Une modification du message n’est jamais arrivée en cuisine. Je vais comparer le message enregistré avec le ticket sur le même serveur de test, montrer à l’équipe comment retrouver la file et refaire la relecture sans aide.',
     'Limitons l’essai à cette équipe. Proposons à P03 de tester l’appli et à P04 de tester le papier. Vérifions ensuite que chacun réussit sans aide avant de comparer les durées.',
-    'Les trois membres de l’équipe ont réussi sans aide. Avant de prolonger l’essai, pouvons-nous vérifier ensemble les commandes en cours, la transmission en cuisine et la restauration des données ? Le registre papier fait foi.'
+    'Le registre papier fait foi pendant toute la durée de l’essai.'
   ]
 }
 
@@ -140,7 +140,9 @@ function render(){
   el('drill').hidden=!last
   if(last){
     el('simulate').textContent=t.simulate
-    const update=()=>{el('outcome').textContent=t[readiness(results)]}
+    const update=()=>{
+      el('outcome').textContent=t[readiness(results)]
+    }
     el('checks').replaceChildren(...checks.map(key=>{
       const label=node('label',t.checks[key])
       const select=node('select')
@@ -155,15 +157,8 @@ function render(){
     update()
   }
   el('save').onclick=()=>{
-    const lines=[t.label,title,t.options[choices.indexOf(stats.decision)],t.reasons[i],t.message,t.replies[i],el('guide').href]
-    if(last){
-      lines.push(t.simulate)
-      for(const key of checks){
-        const state=results[key]||'unknown'
-        lines.push(t.checks[key]+' — '+t.states[states.indexOf(state)])
-      }
-      lines.push(t[readiness(results)])
-    }
+    const [action,...details]=handoff(stats,results,t,seconds)
+    const lines=[t.label,title,action,t.reasons[i],...details,el('guide').href]
     const file=node('a')
     file.href=URL.createObjectURL(new Blob([lines.join('\n\n')+'\n'],{type:'text/plain;charset=utf-8'}))
     file.download='bakery-'+lang+'-'+num+'.txt'

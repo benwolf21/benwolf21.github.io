@@ -43,3 +43,25 @@ test('only three verified checks allow a supervised shift and any failure stops 
   assert.equal(readiness({orders:'verified',restore:'verified'}),'hold')
   assert.equal(readiness({orders:'verified',routing:'verified',restore:'yes'}),'hold')
 })
+
+test('the exported decision follows the latest checks and includes the comparison',async()=>{
+  const {handoff}=await import('../pilot/review.mjs')
+  const t={
+    options:['Investigate','Repeat','Consider expansion'],replies:['A','B','Keep paper'],
+    states:['Unchecked','Verified','Failed'],checks:{orders:'Orders',routing:'Routing',restore:'Restore'},
+    simulate:'Checks',stop:'Stop',hold:'Wait',supervised:'Supervised only',
+    evidence:'Median',paper:'Paper',app:'App',passed:'passed',independent:'independent',
+    both:'Paired',note:'Successful attempts only'
+  }
+  const results={orders:'verified',routing:'failed',restore:'verified'}
+  const report=i=>handoff(review(rounds[i]),results,t,n=>n+' s').join('\n')
+  assert.match(report(2),/^Stop\nKeep paper\nChecks\nOrders — Verified\nRouting — Failed/)
+  assert.doesNotMatch(report(2),/Consider expansion|Supervised only/)
+  results.routing='unknown'
+  assert.match(report(2),/^Wait\n/)
+  results.routing='verified'
+  assert.match(report(2),/^Supervised only\n/)
+  assert.match(report(1),/^Repeat\nB\n.*[\s\S]*Paired · 2\/4/)
+  assert.match(report(0),/App · 21\.5 s · 2\/3 passed · 1\/3 independent/)
+  assert.doesNotMatch(report(0),/Supervised only|Checks/)
+})
