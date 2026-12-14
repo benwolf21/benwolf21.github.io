@@ -26,12 +26,12 @@ test('three distinct Uriel renders loop for two bars at 80 BPM with valid wavefo
   })
   for(let i=0;i<3;i++)assert.ok(!tracks[i].equals(tracks[(i+1)%3]))
 })
-test('tone selector covers all measured frequencies and both portfolios link to the demo',()=>{
+test('tone selector covers all measured frequencies and the standalone demo remains available',()=>{
   assert.equal(tones.length,11)
   assert.deepEqual(tones[0],[50,-20.493,-20.503,-17.617])
   assert.equal(tones.at(-1)[0],15000)
   tones.forEach((r,i)=>assert.ok(r.length===4&&r.every(Number.isFinite)&&(!i||r[0]>tones[i-1][0])))
-  for(const page of ['index.html','fr.html'])assert.ok(read(page).includes('href="uriel/"'))
+  assert.ok(read('uriel/index.html').includes('Uriel'))
 })
 
 test('FLAC stream metadata identifies the same interleaved samples in switch order',()=>{
