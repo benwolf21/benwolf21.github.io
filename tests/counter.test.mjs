@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {incidents,verdict} from '../counter/cases.mjs'
 
-test('exercise covers a retry, two orders and one missing station',()=>{
- assert.deepEqual(incidents.map(verdict),['retry','review','missing'])
+test('exercise covers a retry, two orders and missing and swapped tickets',()=>{
+ assert.deepEqual(incidents.map(verdict),['retry','review','missing','routing'])
  for(const {requests,orders} of incidents){
    assert.deepEqual([...new Set(requests.map(row=>String(row[3])))],Object.keys(orders))
  }
@@ -46,8 +46,18 @@ test('support links round-trip every case in both languages without the answer',
 
 test('invalid links never select a nonexistent case',async()=>{
  const {route}=await import('../counter/cases.mjs')
- for(const hash of ['','#fr-0','#en--1','#en-2-extra','#en-4','#en-3?answer=missing']){
+ for(const hash of ['','#fr-0','#en--1','#en-2-extra','#en-5','#en-3?answer=missing']){
    assert.equal(route(hash).index,0)
  }
  assert.deepEqual(route('#fr-99'),{lang:'fr',index:0})
+})
+
+test('identical counts cannot certify that the right stations got the work',()=>{
+ const example=structuredClone(incidents[3])
+ assert.deepEqual(example.orders[624],incidents[0].orders[318])
+ assert.equal(verdict(example),'routing')
+ example.items[624]=['baguettes','cake','tart']
+ assert.equal(verdict(example),'retry')
+ example.items[624]=['baguettes','cake','cake']
+ assert.equal(verdict(example),'routing')
 })
