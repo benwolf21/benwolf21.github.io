@@ -128,3 +128,29 @@ test('partial stereo frames and inconsistent PCM24 headers fail closed',()=>{
     assert.throws(()=>inspect(bytes,{local:true}),/Invalid/)
   }
 })
+
+test('the practice export loses the left part while preserving the right',async()=>{
+  const {render,differences}=await import('../halo/channel/render.mjs')
+  const source=render('source'), missing=render('missing')
+  const a=inspect(source,{local:true}), b=inspect(missing,{local:true})
+  assert.deepEqual([a.frames,a.rate,a.bits,a.channels],[144000,48000,24,2])
+  assert.equal(b.peaks[0],-Infinity)
+  assert.equal(a.peaks[1],b.peaks[1])
+  assert.equal(compare(a,b).deltaMs,0)
+  const [left,right]=differences(source,missing)
+  assert.ok(left>140000)
+  assert.equal(right,0)
+})
+
+test('two moving meters cannot substitute for an exact repair',async()=>{
+  const {render,differences}=await import('../halo/channel/render.mjs')
+  const a=render('source'), copy=render('duplicate'), boost=render('boost')
+  const {peaks}=inspect(copy,{local:true})
+  assert.ok(peaks.every(Number.isFinite))
+  assert.equal(peaks[0],peaks[1])
+  assert.ok(differences(a,copy)[0]>140000)
+  assert.ok(differences(a,boost).every(n=>n>140000))
+  assert.equal(inspect(boost,{local:true}).limits,0)
+  assert.deepEqual(differences(a,render('reroute')),[0,0])
+  assert.throws(()=>render('unknown'))
+})
