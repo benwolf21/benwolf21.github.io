@@ -1,10 +1,22 @@
-import {rounds,review} from './review.mjs'
+import {rounds,review,checks,readiness} from './review.mjs'
 
 const el=id=>document.getElementById(id)
 const choices=['pause','repeat','review']
 const selected=new Map()
+const results={}
+const states=['unknown','verified','failed']
 const root='https://github.com/benwolf21/technical-support-portfolio/blob/main/implementation/'
 const en={
+  simulate:'Simulate the shift lead’s checks',
+  checks:{
+    orders:'Every open order matches the paper register by number and pickup time.',
+    routing:'Each item reached the right station exactly once.',
+    restore:'The team restored the test orders and checked every revision.'
+  },
+  states:['Unchecked','Verified','Failed'],
+  hold:'Wait for the remaining checks. Keep using the paper register.',
+  stop:'Stop the trial. Keep paper as the official record. Review the failure with the shift lead, reconcile open orders and repeat the checks before restarting.',
+  supervised:'Recommend one more supervised shift for approval. Keep the paper register and stop on any loss, duplicate, routing error or failed recovery.',
   label:'Customer success  /  Fictional training exercise',
   heading:'Is the bakery ready to switch?',
   intro:'The team updates a message on a cake order. Compare the kitchen’s read-back with the paper register. Choose a next step for each trial and take away a note for the shift lead.',
@@ -24,10 +36,20 @@ const en={
   replies:[
     'Please keep the paper register in use. A revised inscription never reached the baker. I’ll compare the saved message with the kitchen ticket on the same test server, coach the team on finding the queue and repeat the read-back without prompts.',
     'Please keep the trial on this shift. Let’s have P03 try the app and P04 try paper, then check that everyone can complete the handoff independently before comparing times.',
-    'Could we review the open orders and recovery drill together? If both checks pass, I recommend one more supervised shift. Keep the paper register as the official record and stop if an order goes missing or appears twice.'
+    'All three staff members completed the task independently. Before extending the trial, could we check open orders, kitchen routing and recovery together? The paper register remains our official record.'
   ]
 }
 const fr={
+  simulate:'Simulez les contrôles du responsable',
+  checks:{
+    orders:'Le numéro et l’heure de retrait de chaque commande en cours correspondent au registre papier.',
+    routing:'Chaque article est arrivé une seule fois au bon poste.',
+    restore:'L’équipe a restauré les commandes de test et vérifié toutes les modifications.'
+  },
+  states:['À vérifier','Validé','Échec'],
+  hold:'Attendez la fin des contrôles. Continuez à utiliser le registre papier.',
+  stop:'Suspendez l’essai. Le registre papier fait foi. Avec le responsable, examinez l’échec, vérifiez les commandes en cours et refaites les contrôles avant de reprendre.',
+  supervised:'Proposez un service supplémentaire sous supervision, avec l’accord du responsable. Gardez le registre papier. Arrêtez au premier oubli, doublon, problème de transmission ou échec de restauration.',
   label:'Accompagnement client  /  Exercice fictif',
   heading:'Peut-on changer de méthode ?',
   intro:'L’équipe modifie le message à inscrire sur un gâteau. Comparez les résultats de la relecture en cuisine pour les deux méthodes. Choisissez la suite de chaque essai et préparez une note pour le responsable.',
@@ -47,7 +69,7 @@ const fr={
   replies:[
     'Gardons le registre papier. Une modification du message n’est jamais arrivée en cuisine. Je vais comparer le message enregistré avec le ticket sur le même serveur de test, montrer à l’équipe comment retrouver la file et refaire la relecture sans aide.',
     'Limitons l’essai à cette équipe. Proposons à P03 de tester l’appli et à P04 de tester le papier. Vérifions ensuite que chacun réussit sans aide avant de comparer les durées.',
-    'Pouvons-nous vérifier ensemble les commandes en cours et le test de restauration ? Si tout est en ordre, je propose un service de plus sous supervision. Gardons le registre papier comme référence et arrêtons au premier doublon ou à la première commande perdue.'
+    'Les trois membres de l’équipe ont réussi sans aide. Avant de prolonger l’essai, pouvons-nous vérifier ensemble les commandes en cours, la transmission en cuisine et la restauration des données ? Le registre papier fait foi.'
   ]
 }
 
@@ -113,19 +135,47 @@ function render(){
     button.onclick=()=>{selected.set(i,choices[index]);answer()}
     return button
   }))
+  const last=i===rounds.length-1
   el('reply').textContent=t.replies[i]
+  el('drill').hidden=!last
+  if(last){
+    el('simulate').textContent=t.simulate
+    const update=()=>{el('outcome').textContent=t[readiness(results)]}
+    el('checks').replaceChildren(...checks.map(key=>{
+      const label=node('label',t.checks[key])
+      const select=node('select')
+      select.id='check-'+key
+      label.htmlFor=select.id
+      states.forEach((state,j)=>select.add(new Option(t.states[j],state)))
+      select.value=results[key]||'unknown'
+      select.onchange=()=>{results[key]=select.value;update()}
+      label.append(select)
+      return label
+    }))
+    update()
+  }
   el('save').onclick=()=>{
     const lines=[t.label,title,t.options[choices.indexOf(stats.decision)],t.reasons[i],t.message,t.replies[i],el('guide').href]
+    if(last){
+      lines.push(t.simulate)
+      for(const key of checks){
+        const state=results[key]||'unknown'
+        lines.push(t.checks[key]+' — '+t.states[states.indexOf(state)])
+      }
+      lines.push(t[readiness(results)])
+    }
     const file=node('a')
     file.href=URL.createObjectURL(new Blob([lines.join('\n\n')+'\n'],{type:'text/plain;charset=utf-8'}))
     file.download='bakery-'+lang+'-'+num+'.txt'
     file.click()
     setTimeout(()=>URL.revokeObjectURL(file.href),1000)
   }
-  const last=i===rounds.length-1
   el('next').textContent=last?t.again:t.next
   el('next').onclick=()=>{
-    if(last) selected.clear()
+    if(last){
+      selected.clear()
+      for(const key of checks)delete results[key]
+    }
     location.hash=lang+'-'+(last?1:i+2)
   }
   answer()
