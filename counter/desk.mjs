@@ -94,6 +94,7 @@ function render(){
  get('switch').lang=french?'en':'fr'
  text('switch',french?'English':'Français')
  for(const id of ['label','title','intro','ticket','decision','inspect','reply','note','api','sql','verify','save','pilot'])text(id,t[id])
+ document.querySelector('header a').href=french?'../fr.html#work':'../#work'
  get('pilot').href='../pilot/'+(french?'#fr':'')
  const incident=incidents[index]
  const selected=selections.get(index)

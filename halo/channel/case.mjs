@@ -102,6 +102,7 @@ function update(){
  document.title=t.title+' · Ben Abrahami'
  for(const key of ['back','label','title','brief','method','ref','out','question','reply','note','save','counter'])get(key).textContent=t[key]
  Object.assign(get('switch'),{textContent:french?'English':'Français',lang:french?'en':'fr',href:french?'#en':'#fr'})
+ document.querySelector('footer a:last-child').href=french?'../../fr.html#work':'../../#work'
  get('counter').href='../../counter/'+(french?'#fr':'')
  get('back').href=french?'../#fr':'../#lab'
  clips.forEach(({audio,link,tracks,info},i)=>{
