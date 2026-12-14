@@ -47,7 +47,7 @@ test('local comparison retains only numbers, including for silence',async()=>{
   new Uint8Array(silent).fill(0,44)
   const pair=[new Blob([silent]),new Blob([wav('halo')])]
   const result=await readPair(pair,new AbortController().signal)
-  assert.deepEqual(result,[{rate:48000,frames:384000,peak:-Infinity},b])
+  assert.deepEqual(result,[{...a,peak:-Infinity,peaks:[-Infinity,-Infinity],limits:0},b])
 })
 
 test('missing, empty and oversized inputs fail before either clip is read',async()=>{
@@ -77,4 +77,54 @@ test('single-frame and smaller differences retain their direction in both langua
   assert.equal(durationLabel(0,'en'),'0.0 ms')
   assert.equal(durationLabel(-0.00012,'fr'),'-1,2E-4 ms')
   assert.equal(durationLabel(0.00012,'en'),'1.2E-4 ms')
+})
+
+function pcm(channels,bits,values){
+  const stride=channels*bits/8
+  const payload=values.length*bits/8
+  const bytes=Buffer.alloc(44+payload+payload%2)
+  bytes.write('RIFF')
+  bytes.writeUInt32LE(bytes.length-8,4)
+  bytes.write('WAVEfmt ',8)
+  bytes.writeUInt32LE(16,16)
+  bytes.writeUInt16LE(1,20)
+  bytes.writeUInt16LE(channels,22)
+  bytes.writeUInt32LE(48000,24)
+  bytes.writeUInt32LE(48000*stride,28)
+  bytes.writeUInt16LE(stride,32)
+  bytes.writeUInt16LE(bits,34)
+  bytes.write('data',36)
+  bytes.writeUInt32LE(payload,40)
+  values.forEach((v,i)=>bytes.writeIntLE(v,44+i*bits/8,bits/8))
+  return bytes.buffer
+}
+
+test('24-bit signed extrema count separately from quiet channel and padding',()=>{
+  const mono=inspect(pcm(1,24,[-8388608,0,8388607]),{local:true})
+  assert.deepEqual(mono,{channels:1,bits:24,rate:48000,peak:0,peaks:[0],frames:3,limits:2})
+  const pair=inspect(pcm(2,24,[0,-4194304,0,1]),{local:true})
+  assert.equal(pair.peaks[0],-Infinity)
+  assert.equal(pair.peaks[1].toFixed(3),'-6.021')
+  assert.equal(pair.limits,0)
+  assert.equal(pair.frames,2)
+})
+test('a single low-order bit survives at the end of a stereo frame',()=>{
+  const clip=inspect(pcm(2,24,[0,-1]),{local:true})
+  assert.equal(clip.peaks[1].toFixed(2),'-138.47')
+})
+test('mono PCM16 uses two bytes per frame, demo validation stays strict',()=>{
+  const bytes=pcm(1,16,[32767,-32768,0])
+  const clip=inspect(bytes,{local:true})
+  assert.equal(clip.frames,3)
+  assert.equal(clip.limits,2)
+  assert.throws(()=>inspect(bytes),/Invalid/)
+  assert.throws(()=>inspect(pcm(2,24,[1,2])),/Invalid/)
+})
+test('partial stereo frames and inconsistent PCM24 headers fail closed',()=>{
+  assert.throws(()=>inspect(pcm(2,24,[1,2,3]),{local:true}),/Invalid/)
+  for(const offset of [20,22,28,32,34]){
+    const bytes=pcm(2,24,[1,2])
+    new Uint8Array(bytes)[offset]^=1
+    assert.throws(()=>inspect(bytes,{local:true}),/Invalid/)
+  }
 })
