@@ -31,3 +31,23 @@ test('home page exposes the exercise and the evidence links point to the case re
   assert.ok(read('counter/index.html').includes('technical-support-portfolio/blob/main/'+path))
  }
 })
+
+test('support links round-trip every case in both languages without the answer',async()=>{
+ const {route,caseHash}=await import('../counter/cases.mjs')
+ for(const lang of ['en','fr']){
+   assert.deepEqual(route('#'+lang),{lang,index:0})
+   incidents.forEach((_,index)=>{
+     const hash=caseHash(lang,index)
+     assert.equal(hash,'#'+lang+'-'+(index+1))
+     assert.deepEqual(route(hash),{lang,index})
+   })
+ }
+})
+
+test('invalid links never select a nonexistent case',async()=>{
+ const {route}=await import('../counter/cases.mjs')
+ for(const hash of ['','#fr-0','#en--1','#en-2-extra','#en-4','#en-3?answer=missing']){
+   assert.equal(route(hash).index,0)
+ }
+ assert.deepEqual(route('#fr-99'),{lang:'fr',index:0})
+})

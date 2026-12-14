@@ -12,3 +12,14 @@ export function verdict({requests,orders}){
   const [first,second]=requests
   return first[1]===second[1] && first[2]===201 && second[2]===200 ? 'retry' : 'review'
 }
+
+// Links carry only a language and case number. Answers stay in this tab.
+export function route(hash){
+  const match=/^#(fr|en)(?:-([1-9]\d*))?$/.exec(hash)
+  const number=Number(match?.[2]||1)
+  return {lang:match?.[1]||'en',index:number<=incidents.length?number-1:0}
+}
+
+export function caseHash(lang,index){
+  return '#'+lang+'-'+(index+1)
+}

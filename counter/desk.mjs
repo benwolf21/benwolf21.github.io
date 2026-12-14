@@ -1,4 +1,4 @@
-import {incidents,verdict} from './cases.mjs'
+import {incidents,verdict,route,caseHash} from './cases.mjs'
 
 const en={
  label:'Bakery Orders / Support desk',title:'Did the order go in twice?',
@@ -18,6 +18,12 @@ const en={
  hint:['Three stations can print tickets for a single order. Compare the order numbers, then add the three quantities.',
  'Both baskets are complete, but the last column has two different numbers. Can the tickets tell you how many purchases the customer intended?',
  'The order number repeats. Check the station totals against the seven items in the basket before confirming.'],
+ verify:'Before closing',save:'Save case notes (.txt)',pilot:'Review a rollout with the shift lead →',
+ closure:{
+  retry:'Counter staff should confirm that each station sees #318 once, with five baguettes, one cake and one tart in total.',
+  review:'The shift lead should record the customer’s decision for #421 and #422 and confirm the final quantities with each station.',
+  missing:'Support should trace the tart ticket for #516. Close only after the tart team confirms one tart and the counter accounts for all seven items.'
+ },
  next:'Next case →',reset:'Start again',progress:'resolved',item:'Case'
 }
 const fr={
@@ -38,17 +44,30 @@ const fr={
  hint:['Trois postes peuvent imprimer des bons pour une seule commande. Comparez les numéros, puis additionnez les trois quantités.',
  'Les deux paniers sont complets, mais les numéros diffèrent. Les bons suffisent-ils pour savoir combien de commandes le client voulait passer ?',
  'Le numéro de commande est identique. Comparez les quantités des bons aux sept articles du panier avant de confirmer.'],
+ verify:'Avant de clôturer le dossier',save:'Télécharger la fiche (.txt)',pilot:'Évaluer un essai avec le responsable →',
+ closure:{
+  retry:'Le comptoir doit vérifier que chaque poste voit une seule fois le nº 318, soit cinq baguettes, un gâteau et une tarte au total.',
+  review:'Le responsable doit consigner la décision du client pour les commandes nº 421 et 422 et confirmer les quantités définitives avec chaque poste.',
+  missing:'L’assistance doit retrouver la trace du bon de tarte de la commande nº 516. Clôturez le dossier quand le poste confirme une seule tarte et que le comptoir retrouve les sept articles.'
+ },
  next:'Cas suivant →',reset:'Recommencer',progress:'cas résolus',item:'Cas'
 }
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
-let index=0
+let {index,lang}=route(location.hash)
 const selections=new Map()
 const solved=i=>selections.get(i)===verdict(incidents[i])
-function change(i){
- index=i
- get('detail').open=false
+function restore(){
+ const target=route(location.hash)
+ if(target.index!==index)get('detail').open=false
+ index=target.index
+ lang=target.lang
  render()
+}
+function change(i,language=lang){
+ const hash=caseHash(language,i)
+ if(location.hash!==hash)history.pushState(null,'',hash)
+ restore()
 }
 const cases=incidents.map((_,i)=>{
  const button=document.createElement('button')
@@ -68,13 +87,14 @@ const actions=Object.keys(en.options).map(key=>{
  return [key,button]
 })
 function render(){
- const french=location.hash==='#fr'
+ const french=lang==='fr'
  const t=french?fr:en
  document.documentElement.lang=french?'fr':'en'
- document.title=t.title+' · Bakery Orders'
+ document.title=t.item+' '+(index+1)+' · '+t.title+' · Bakery Orders'
  get('switch').lang=french?'en':'fr'
  text('switch',french?'English':'Français')
- for(const id of ['label','title','intro','ticket','decision','inspect','reply','note','api','sql'])text(id,t[id])
+ for(const id of ['label','title','intro','ticket','decision','inspect','reply','note','api','sql','verify','save','pilot'])text(id,t[id])
+ get('pilot').href='../pilot/'+(french?'#fr':'')
  const incident=incidents[index]
  const selected=selections.get(index)
  const done=solved(index)
@@ -110,15 +130,35 @@ function render(){
  text('feedback',done?t.reason[selected]:selected?t.hint[index]:'')
  get('handoff').hidden=!done
  text('message',done?t.replies[selected]:'')
+ text('closure',done?t.closure[selected]:'')
  text('next',count===cases.length?t.reset:t.next)
 }
 get('next').onclick=()=>{
  let next=cases.findIndex((_,i)=>!solved(i))
- if(next<0){selections.clear();next=0}
+ if(next<0){selections.clear();get('detail').open=false;next=0}
  change(next)
  cases[next].focus()
  get('cases').scrollIntoView({block:'start'})
 }
-get('switch').onclick=()=>{location.hash=location.hash==='#fr'?'en':'fr'}
-window.addEventListener('hashchange',render)
+get('save').onclick=()=>{
+ if(!solved(index))return
+ const t=lang==='fr'?fr:en
+ const {requests}=incidents[index]
+ const lines=[
+  t.label+' · '+t.item+' '+(index+1),t.note,
+  t.ticket,get('question').textContent,
+  'POST /api/orders',[t.fields,...requests].map(row=>row.join(' | ')).join('\n'),
+  t.inspect,...Array.from(get('orders').children,p=>p.textContent),
+  t.options[selections.get(index)],get('feedback').textContent,
+  t.reply,get('message').textContent,t.verify,get('closure').textContent,
+  'https://benwolf21.github.io/counter/'+caseHash(lang,index)
+ ]
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([lines.join('\n\n')+'\n'],{type:'text/plain;charset=utf-8'}))
+ link.download='bakery-case-'+lang+'-'+(index+1)+'.txt'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+get('switch').onclick=()=>change(index,lang==='fr'?'en':'fr')
+window.addEventListener('hashchange',restore)
 render()
