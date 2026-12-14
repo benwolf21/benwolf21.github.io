@@ -15,9 +15,14 @@ const copy={
     scenario:'Only the declared rate changes in this simulation. The samples and the player stay untouched.',
     delay:'Duration difference (B − A)', save:'Save report', failure:'Could not verify both stereo PCM16 files. Check your connection and try again.',
     demoMode:'Demo pair',localMode:'My WAV files',firstLabel:'A · Reference',secondLabel:'B · Export',
-    privacy:'Choose two stereo 16-bit PCM WAV clips, up to 16 MiB each. They stay on this device. Reports omit names. The player above always plays the demo.',
+    privacy:'Choose two mono or stereo 16-bit or 24-bit PCM WAV clips, up to 16 MiB each. They stay on this device. Reports omit names. The player above always plays the demo.',
     clearClips:'Clear files',cancel:'Cancel inspection',localTitle:'Local comparison',localAction:'Compare my clips',
-    localError:'Check both clips. Use standard stereo 16-bit PCM WAV files up to 16 MiB each.',
+    localError:'Check both clips. Use standard mono or stereo 16-bit or 24-bit PCM WAV files up to 16 MiB each.',
+    layout:'Channels',bits:'Bit depth',stereo:'Stereo',quiet:'Silent',left:'Left · dBFS',right:'Right · dBFS',limits:'Samples at limits',
+    silent:'All samples are zero. Check the source and export range.',
+    side:['Left channel is silent. Check routing and pan.','Right channel is silent. Check routing and pan.'],
+    ceiling:'Samples reached a digital limit. Inspect the waveform before concluding that the audio clipped.',
+    changed:'Channel counts differ. Confirm the intended output format.',
     same:'Both clips have the same duration. Check the first and last transients for alignment.',
     converted:'Different rates and frame counts give the same duration. This is consistent with sample-rate conversion. Check the first transient before assuming a timing problem.',
     live:'Measured files', test:'Simulation'
@@ -35,9 +40,14 @@ const copy={
     scenario:'La simulation modifie uniquement la fréquence déclarée. Les échantillons et la lecture restent inchangés.',
     delay:'Écart de durée (B − A)', save:'Enregistrer le rapport', failure:'Impossible de vérifier les deux fichiers PCM 16 bits stéréo. Vérifiez votre connexion et réessayez.',
     demoMode:'Exemple',localMode:'Mes fichiers WAV',firstLabel:'A · Référence',secondLabel:'B · Export',
-    privacy:'Choisissez deux extraits WAV PCM stéréo 16 bits de 16 Mio maximum chacun. Ils restent sur cet appareil. Le rapport omet les noms. Le lecteur du haut joue toujours la démo.',
+    privacy:'Choisissez deux extraits WAV PCM mono ou stéréo 16 ou 24 bits de 16 Mio maximum chacun. Ils restent sur cet appareil. Le rapport omet les noms. Le lecteur du haut joue toujours la démo.',
     clearClips:'Effacer la sélection',cancel:'Annuler l’analyse',localTitle:'Comparaison locale',localAction:'Comparer mes extraits',
-    localError:'Vérifiez les deux extraits. Utilisez des WAV PCM stéréo 16 bits standard de 16 Mio maximum chacun.',
+    localError:'Vérifiez les deux extraits. Utilisez des WAV PCM mono ou stéréo 16 ou 24 bits standard de 16 Mio maximum chacun.',
+    layout:'Canaux',bits:'Résolution',stereo:'Stéréo',quiet:'Silence',left:'Gauche · dBFS',right:'Droite · dBFS',limits:'Échantillons aux limites',
+    silent:'Tous les échantillons sont nuls. Vérifiez la source et la plage exportée.',
+    side:['Canal gauche muet. Vérifiez le routage et le panoramique.','Canal droit muet. Vérifiez le routage et le panoramique.'],
+    ceiling:'Des échantillons atteignent une limite numérique. Examinez la forme d’onde avant de conclure à un écrêtage.',
+    changed:'Le nombre de canaux varie. Vérifiez le format de sortie souhaité.',
     same:'Les durées sont identiques. Vérifiez l’alignement de la première et de la dernière attaque.',
     converted:'La fréquence et le nombre de trames diffèrent, mais les durées sont identiques. Une conversion de fréquence peut expliquer ce résultat. Vérifiez la première attaque.',
     live:'Fichiers mesurés', test:'Simulation'
@@ -66,13 +76,31 @@ function update(){
   const [a,b]=files
   const {candidate,seconds,deltaMs,issue}=compare(a,b,simulated)
   const fmt=(n,d=0)=>n.toLocaleString(lang,{minimumFractionDigits:d,maximumFractionDigits:d})
+  const level=n=>n===-Infinity?t.quiet:fmt(n,2)
   const rows=[
     local?[t.headings[0],t.firstLabel,t.secondLabel]:t.headings,
     [t.metrics[0],fmt(a.rate)+' Hz',fmt(candidate.rate)+' Hz'],
     [t.metrics[1],fmt(a.frames),fmt(candidate.frames)],
     [t.metrics[2],fmt(a.frames/a.rate,3)+' s',fmt(seconds,3)+' s'],
-    [t.metrics[3],fmt(a.peak,2),fmt(candidate.peak,2)]
+    [t.metrics[3],level(a.peak),level(candidate.peak)]
   ]
+  const findings=[]
+  if(local){
+    const metric=(title,read)=>rows.push([title,read(a),read(b)])
+    metric(t.layout,x=>x.channels===1?'Mono':t.stereo)
+    metric(t.bits,x=>x.bits+' bits')
+    if(a.channels===2||b.channels===2){
+      metric(t.left,x=>x.channels===2?level(x.peaks[0]):'—')
+      metric(t.right,x=>x.channels===2?level(x.peaks[1]):'—')
+    }
+    metric(t.limits,x=>fmt(x.limits))
+    if(a.channels!==b.channels)findings.push(t.changed)
+    for(const [label,x] of [['A',a],['B',b]]){
+      const side=x.peaks.indexOf(-Infinity)
+      if(side!==-1)findings.push(label+' · '+(x.peak===-Infinity?t.silent:t.side[side]))
+    }
+    if(a.limits||b.limits)findings.push(t.ceiling)
+  }
   const table=get('readings')
   table.replaceChildren()
   rows.forEach((values,i)=>{
@@ -86,12 +114,13 @@ function update(){
   })
   const status=(local?t.localTitle:simulated?t.test:t.live)+' · '+t.delay+' = '+(local?durationLabel(deltaMs,lang):fmt(deltaMs,1)+' ms')
   get('timing').textContent=status
-  get('timing').classList.toggle('warning',deltaMs!==0)
+  get('timing').classList.toggle('warning',deltaMs!==0||findings.length>0)
   const advice=local && deltaMs===0 ? (issue==='rate'?t.converted:t.same) :
     t[issue]+(simulated?' '+t.scenario:'')
-  get('diagnosis').textContent=advice
+  const diagnosis=[...findings,advice].join('\n')
+  get('diagnosis').textContent=diagnosis
   report=['Wolf Halo · '+t.labTitle,'https://benwolf21.github.io/halo/#'+lang,
-    local?t.localTitle:'A · dry.wav    B · halo.wav','',status,'',...rows.map(row=>row.join('\t')),'',advice,''].join('\n')
+    local?t.localTitle:'A · dry.wav    B · halo.wav','',status,'',...rows.map(row=>row.join('\t')),'',diagnosis,''].join('\n')
 }
 function reset(clear=false){
   pending?.abort()
