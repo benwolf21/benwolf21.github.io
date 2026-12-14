@@ -60,3 +60,37 @@ test('video defaults follow page language and local files exist',()=>{
   }
  }
 })
+
+test('each transcript has one return to its own video and a switch to the other language',()=>{
+  for(const [lang,other,home] of [['en','fr','./'],['fr','en','fr.html']]){
+    const html=lang==='en'?page:read(home)
+    const section=transcript.split('<section id="'+lang+'" lang="'+lang+'">')[1].split('</section>')[0]
+    const links=Array.from(section.matchAll(/<a [^>]*href="([^"]+)"/g),match=>match[1])
+    assert.deepEqual(links.filter(url=>url.endsWith('#tour')),[home+'#tour'],lang)
+    assert.ok(links.includes('#'+other))
+    assert.ok(html.includes('id="tour"'))
+    assert.ok(html.includes('href="transcript.html#'+lang+'"'))
+  }
+})
+
+test('every visible transcript timestamp matches its corresponding caption start',()=>{
+  for(const [lang,path] of [['en','assets/tour.vtt'],['fr','assets/tour.fr.vtt']]){
+    const section=transcript.split('<section id="'+lang+'"')[1].split('</section>')[0]
+    const cues=read(path).trim().split(/\r?\n\r?\n/).slice(1).map(cue=>{
+      const [times,...lines]=cue.split(/\r?\n/)
+      return {start:times.slice(3,8),text:lines.join(' ')}
+    })
+    const paragraphs=section.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>([^<]+)<\/p>/g)
+    let index=0
+    for(const [,duration,label,paragraph] of paragraphs){
+      const start=cues[index].start
+      const [m,s]=start.split(':').map(Number)
+      assert.equal(label,start)
+      assert.equal(duration,'PT'+m+'M'+s+'S')
+      let text=cues[index++].text
+      while(text.length<paragraph.length && index<cues.length)text+=' '+cues[index++].text
+      assert.equal(text,paragraph,lang+' '+label)
+    }
+    assert.equal(index,cues.length)
+  }
+})
