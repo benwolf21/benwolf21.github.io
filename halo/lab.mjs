@@ -58,7 +58,6 @@ const inputs=[get('firstClip'),get('secondClip')]
 function update(){
   const lang=location.hash==='#fr'?'fr':'en'
   const t=copy[lang]
-  document.querySelector('header a').href=lang==='fr'?'../fr.html#work':'../#work'
   get('channelCase').textContent=lang==='fr'?'Exercice · Retrouvez le canal gauche →':'Practice case · Restore a missing left channel →'
   get('channelCase').href=lang==='fr'?'channel/#fr':'channel/'
   for (const id of ['labTitle','labIntro','simulate','save','demoMode','localMode','privacy','firstLabel','secondLabel','clearClips']) get(id).textContent=t[id]

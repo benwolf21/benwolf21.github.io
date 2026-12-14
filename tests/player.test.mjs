@@ -53,7 +53,7 @@ function player(hash='', options={}) {
     }
   })
   return {
-    location, language:()=>document.documentElement.lang, toggle:find('#switch'),
+    location, back:find('header a'), language:()=>document.documentElement.lang, toggle:find('#switch'),
     navigate(hash){location.hash=hash; listeners.hashchange()},
     tip:find('#tip'), b:find('#b'), drawing, play:find('#play'), starts, release:delayed.resolve, state:()=>engine.state,
     visibility(hidden){document.hidden=hidden; listeners.visibilitychange()}
@@ -144,4 +144,13 @@ test('a partial waveform response cannot break track B',async()=>{
   await p.play.click()
   assert.equal(p.drawing.bars,375)
   assert.equal(p.starts.length,2)
+})
+
+test('the player sets the return language without waiting for the WAV inspector',()=>{
+  const p=player('#fr')
+  assert.equal(p.back.href,'../fr.html#work')
+  p.navigate('#en')
+  assert.equal(p.back.href,'../#work')
+  p.navigate('#fr')
+  assert.equal(p.back.href,'../fr.html#work')
 })
