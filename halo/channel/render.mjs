@@ -57,3 +57,18 @@ export function differences(source,output){
   }
   return changed
 }
+
+// Monitor one side through both speakers. Never edit the stereo evidence.
+// Input is the fixed 44-byte header and interleaved PCM24 from render().
+export function isolate(buffer, side){
+  if(side!==0 && side!==1)throw RangeError('Expected left or right')
+  const preview=new Uint8Array(buffer.slice(0))
+  for(let frame=44;frame<preview.length;frame+=6){
+    const from=frame+side*3
+    const to=frame+(1-side)*3
+    preview[to]=preview[from]
+    preview[to+1]=preview[from+1]
+    preview[to+2]=preview[from+2]
+  }
+  return preview.buffer
+}
