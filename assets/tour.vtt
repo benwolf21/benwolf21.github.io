@@ -1,0 +1,53 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.503
+A customer arrives for a birthday cake.
+
+00:00:02.503 --> 00:00:04.814
+The baker never saw the paper slip.
+
+00:00:04.814 --> 00:00:10.976
+Ben Abrahami saw this problem at work and designed Bakery Orders to make every handoff visible.
+
+00:00:11.666 --> 00:00:13.007
+Start at the counter.
+
+00:00:13.007 --> 00:00:17.477
+A customer wants a chocolate cake, a fruit tart, and four croissants.
+
+00:00:17.477 --> 00:00:22.840
+Three different teams will prepare the food, but the customer only needs one order.
+
+00:00:23.500 --> 00:00:25.732
+The counter sees the entire order.
+
+00:00:25.732 --> 00:00:28.491
+The total is one hundred sixteen dollars.
+
+00:00:28.491 --> 00:00:31.971
+Fifty dollars have been paid, leaving sixty six due.
+
+00:00:31.971 --> 00:00:35.124
+The cake also needs a special birthday message.
+
+00:00:35.791 --> 00:00:38.130
+Here is the view for the cake baker.
+
+00:00:38.130 --> 00:00:41.703
+The ten o’clock ticket includes the exact inscription.
+
+00:00:41.703 --> 00:00:45.991
+In the original demo, selecting Cakes opened the product catalog.
+
+00:00:45.991 --> 00:00:47.615
+Now it opens this queue.
+
+00:00:48.291 --> 00:00:49.366
+Switch to French.
+
+00:00:49.366 --> 00:00:55.374
+The controls change language, and the birthday message stays exactly as the customer wrote it.
+
+00:00:55.374 --> 00:01:01.065
+Try the demo yourself, or follow the bug report through the fix and the regression tests.
+
