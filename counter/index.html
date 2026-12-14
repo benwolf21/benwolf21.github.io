@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bakery Orders · Support desk</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<header><a href="../#work">← Ben Abrahami</a><button id="switch" lang="fr">Français</button></header>
+<main>
+<noscript><a href="https://github.com/benwolf21/technical-support-portfolio/blob/main/troubleshooting/retries.md">Read the case · Lire le dossier</a></noscript>
+<div class="kicker" id="label"></div>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<div class="row"><div id="cases" role="group" aria-labelledby="label"></div><span id="progress"></span></div>
+<div class="desk">
+<section class="evidence" aria-labelledby="ticket">
+<h2 id="ticket"></h2>
+<p id="question"></p>
+<div class="kicker">POST /api/orders</div>
+<table><thead id="fields"></thead><tbody id="requests"></tbody></table>
+<details id="detail"><summary id="inspect"></summary><div id="orders"></div></details>
+</section>
+<section class="action" aria-labelledby="decision">
+<h2 id="decision"></h2>
+<div id="choices" role="group" aria-labelledby="decision"></div>
+<div role="status" aria-atomic="true"><p id="feedback"></p></div>
+<div id="handoff" hidden><h3 id="reply"></h3><p id="message"></p><button id="next"></button></div>
+</section>
+</div>
+<footer><p id="note"></p>
+<a id="sql" href="https://github.com/benwolf21/technical-support-portfolio/blob/main/sql/routing.sql"></a>
+<a id="api" href="https://github.com/benwolf21/technical-support-portfolio/blob/main/api/replay.mjs"></a>
+</footer>
+</main>
+<script type="module" src="desk.mjs"></script>
+</body></html>
