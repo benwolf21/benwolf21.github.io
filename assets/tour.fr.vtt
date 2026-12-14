@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.503
+Un client vient chercher son gâteau.
+
+00:00:02.503 --> 00:00:04.814
+Le pâtissier n’a jamais reçu le bon.
+
+00:00:04.814 --> 00:00:10.976
+Ben Abrahami a créé Bakery Orders
+pour suivre chaque étape au travail.
+
+00:00:11.666 --> 00:00:13.007
+Au comptoir.
+
+00:00:13.007 --> 00:00:17.477
+Le client veut un gâteau au chocolat,
+une tarte aux fruits et quatre croissants.
+
+00:00:17.477 --> 00:00:22.840
+Trois équipes se partagent le travail.
+Le client passe une seule commande.
+
+00:00:23.500 --> 00:00:25.732
+Le comptoir voit toute la commande.
+
+00:00:25.732 --> 00:00:28.491
+Le total s’élève à 116 dollars.
+
+00:00:28.491 --> 00:00:31.971
+Le client a versé 50 dollars.
+Il reste 66 dollars à payer.
+
+00:00:31.971 --> 00:00:35.124
+Il faut aussi inscrire un message
+d’anniversaire sur le gâteau.
+
+00:00:35.791 --> 00:00:38.130
+Voici l’écran du pâtissier.
+
+00:00:38.130 --> 00:00:41.703
+Le bon de 10 h indique mot pour mot
+le message à inscrire.
+
+00:00:41.703 --> 00:00:45.991
+Auparavant, le bouton « Cakes »
+ouvrait le catalogue dans la démo.
+
+00:00:45.991 --> 00:00:47.615
+Il affiche désormais les bons.
+
+00:00:48.291 --> 00:00:49.366
+En français.
+
+00:00:49.366 --> 00:00:55.374
+Les boutons passent en français.
+Le message du client reste intact.
+
+00:00:55.374 --> 00:01:01.065
+Essayez la démo ou suivez la correction
+du bug et les tests de non-régression.
