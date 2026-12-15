@@ -19,11 +19,11 @@ async function scenario(t,path,width){
     await page.close()
     assert.deepEqual(errors,[])
   })
-  // Serve only the three exercises and their shared assets from this checkout.
+  // Serve only the exercises and their shared assets from this checkout.
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
     const file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname
-    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
+    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot|queue)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
       errors.push('Unexpected request: '+url.pathname)
       return route.abort()
     }
@@ -155,4 +155,32 @@ test('Import: the review download follows edits and retains stable account IDs i
   assert.equal((await get()).match(/,matched\r\n/g)?.length,3)
   await page.locator('#reset').click()
   assert.equal(await get(),first)
+})
+
+test('Queue: simulate a reply, undo in French and inspect a changing snapshot',async t=>{
+  for(const width of [320,1280]){
+    const page=await scenario(t,'/queue/',width)
+    const select=id=>page.getByRole('button',{name:new RegExp(id)}).press('Enter')
+    const summary=()=>page.locator('#summary').innerText()
+    assert.equal(await summary(),'4 waiting · T-41 first')
+    await page.locator('#simulate').click()
+    assert.equal(await summary(),'3 waiting · T-42 first')
+    await page.locator('#language').click()
+    await page.getByRole('button',{name:/Annuler la réponse/}).click()
+    assert.equal(await summary(),'4 en attente · T-41 en premier')
+    await select('T-44')
+    assert.ok(await page.locator('#simulate').isHidden())
+    await select('T-42')
+    assert.match(await page.locator('#explanation').innerText(),/même seconde/)
+    await page.locator('#simulate').click()
+    await select('T-43')
+    assert.doesNotMatch(await page.locator('#events').innerText(),/10:01/)
+    await page.locator('#time').selectOption('601')
+    assert.match(await page.locator('#events').innerText(),/10:01/)
+    assert.ok(await page.locator('#simulate').isHidden())
+    assert.equal(await summary(),'3 en attente · T-41 en premier')
+    await checkWidth(page)
+    await page.locator('#reset').click()
+    assert.equal(await summary(),'4 en attente · T-41 en premier')
+  }
 })
