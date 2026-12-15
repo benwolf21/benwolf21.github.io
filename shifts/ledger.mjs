@@ -7,10 +7,14 @@ const shifts=Object.freeze([
 export function checkRate(input){
   // Validate after entry. A field-level cutoff can drop a third decimal digit.
   if(input.length>18)return 'long'
-  const match=/^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim())
+  // JS trim() silently removes a byte order mark. Keep formatting marks
+  // out of the amount and tell the user how to correct the original entry.
+  if(/\p{Cf}/u.test(input))return 'invisible'
+  const text=input.trim().replace(',','.')
+  const match=/^(\d*)(?:\.(\d{1,2}))?$/.exec(text)
   if(!match)return 'format'
   const cents=Number(match[1]+(match[2]||'').padEnd(2,'0'))
-  if(!Number.isSafeInteger(cents)||cents<=0)return 'format'
+  if(!Number.isSafeInteger(cents)||cents<=0||Math.round(Number(text)*100)!==cents)return 'format'
   return cents===2550?'verified':'mismatch'
 }
 

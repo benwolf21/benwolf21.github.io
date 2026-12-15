@@ -47,6 +47,24 @@ After checkout the comparison runs locally. It briefly starts an HTTP server on 
 
 This bug affected the fictional training exercise. The [browser regression](qa/browser.mjs) checks both languages. With Chrome and playwright-core already available, run `node --test --test-name-pattern='^Pilot:' qa/browser.mjs`. The calculation tests run with Node alone via `node --test tests/pilot.test.mjs`.
 
+## Why did the browser accept a rate the Mac app refused?
+
+Open [Work Hours](https://benwolf21.github.io/shifts/) and choose **Why did a correct-looking rate fail?** Then try the copied rate. The amount looks like `25.50`. A hidden byte order mark (U+FEFF) precedes the first digit. The browser used to remove it automatically and show $131. The [Swift parser](https://github.com/benwolf21/work-hours/blob/9c4d77c353196e7c2aff828eae6b6f87e19872d4/Standalone/Model/HourlyRate.swift) rejected the same entry.
+
+Switch to French. The total should remain on hold. Select the whole amount, type `25,50` and check it again. Market should show $51, Café $80 and the total $131. The two shifts should still cover six hours.
+
+The [comparison](qa/rates.mjs) compiles only the rate parser in a temporary directory. It checks 450 inputs, including commas, periods, spaces and amounts near the precision limit. It compares three outcomes — invalid format, valid amount different from the example, or the confirmed rate. It never opens the app or reads saved shifts.
+
+With Node.js 22 and Swift available on a Mac, run these commands from the site checkout with the Work Hours repository alongside it.
+
+```sh
+git clone https://github.com/benwolf21/work-hours.git ../work-hours
+git -C ../work-hours checkout --detach 9c4d77c353196e7c2aff828eae6b6f87e19872d4
+node qa/rates.mjs
+```
+
+The browser exercise has extra limits. It holds entries over 18 characters and rejects invisible formatting marks even where a platform might ignore them. Only the fictional manager’s confirmed rate unlocks the example. The Mac app allows other valid rates.
+
 ## Can an exported handoff contradict the screen?
 
 The [Playwright checks](qa/browser.mjs) start with a supervised shift recommendation, download the handoff, then simulate a failed restore. After switching to French, the next file must lead with the same stop decision as the screen. The test reads the downloaded text and checks the failed item. It also restarts the exercise to confirm that the previous results have cleared.
