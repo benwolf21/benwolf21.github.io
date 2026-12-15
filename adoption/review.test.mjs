@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {review} from './review.mjs'
+import {review,followUp} from './review.mjs'
 
 const {members} = JSON.parse(await readFile(new URL('./data.json',import.meta.url),'utf8'))
 for (const [team,totals,active,retained,joined,lapsed] of [
@@ -30,4 +30,19 @@ test('missing seats, duplicate IDs and invalid values do not become zero activit
     assert.throws(()=>review([{...members[0],...change},...members.slice(1)]))
   }
   assert.equal(review([{...members[0],week1:0,week2:0},...members.slice(1)]).rows[0].state,'inactive')
+})
+
+test('all 256 week-three combinations keep separate targets and individual follow-ups',()=>{
+  for(let mask=0;mask<256;mask++){
+    const done = new Set(members.filter((_,i)=>mask & (1<<i)).map(m=>m.id))
+    for(const team of ['North','South']){
+      const ids = [1,2,3,4].map(n=>team[0]+n)
+      const expected = ids.filter(id=>!done.has(id))
+      const plan = followUp(members,team,done)
+      assert.deepEqual(plan.checkIn,expected)
+      assert.equal(plan.count,4-expected.length)
+      assert.equal(plan.met,team==='South' ? !expected.length : expected.length<=1)
+    }
+  }
+  assert.throws(()=>followUp(members,'All',new Set()))
 })

@@ -34,13 +34,19 @@
 <section class="plan" aria-labelledby="next">
 <h2 id="next"></h2>
 <p id="owner"></p>
-<p id="ask"></p>
-<p id="goal"></p>
+<div id="plans"></div>
+<template id="teamPlan">
+<div class="team">
+<h3></h3>
+<p class="ask"></p>
+<p class="goal"></p>
 <fieldset>
-<legend id="simulate"></legend>
-<div id="checks"></div>
-<div id="result" role="status"></div>
+<legend></legend>
+<div class="checks"></div>
+<div class="result" role="status" aria-atomic="true"></div>
 </fieldset>
+</div>
+</template>
 <button id="download"></button>
 <p id="hint"></p>
 </section>
