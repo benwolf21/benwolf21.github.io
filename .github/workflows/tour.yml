@@ -1,10 +1,10 @@
 name: Bakery tour
 on:
   pull_request:
-    paths: ["queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
   push:
     branches: [main]
-    paths: ["queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
 permissions:
   contents: read
 jobs:
@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/tour.test.mjs
+      - run: node --test tests/tour.test.mjs pagination/replay.test.mjs

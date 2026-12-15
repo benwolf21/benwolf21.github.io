@@ -38,7 +38,9 @@ test('both homepages expose the same six studies in the same order',()=>{
    assert.ok(paths(html).includes(html===fr?'imports/#fr':'imports/'))
    assert.equal(new Set(paths(html)).size,6)
  }
- for(const route of ['counter/','pilot/','imports/','queue/']){
+ assert.ok(page.includes('href="counter/"'))
+ assert.ok(fr.includes('href="counter/#fr"'))
+ for(const route of ['pagination/','pilot/','imports/','queue/']){
    assert.ok(paths(fr).includes(route+'#fr'))
  }
  assert.ok(page.includes('href="fr.html" lang="fr"'))
