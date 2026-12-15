@@ -31,6 +31,16 @@ python3 -B -S site/qa/verify.py
 
 After checkout the comparison runs locally. It briefly starts an HTTP server on the loopback address. No sign-in or third-party Python packages are required. A difference stops the check with the scenario that failed. The separate browser tests below cover what a visitor sees and downloads.
 
+## Why did a failed restore lead to a premature recommendation?
+
+[Open the exercise](https://benwolf21.github.io/pilot/#en-3) and expand **QA replay** below the trial. The middle step shows the defect. The replay models the [original field update](https://github.com/benwolf21/benwolf21.github.io/blob/483ad101603938a7dabf59d9fd225e3ccc81890f/pilot/pilot.mjs#L189) alongside the [fix](https://github.com/benwolf21/benwolf21.github.io/pull/59/files). It leaves your own answers and downloads untouched.
+
+1. Choose **Ask the shift lead to review expansion** and mark all three checks verified.
+2. Mark the restore as failed, then verify just that restore. The previous version immediately recommended a supervised shift. The fixed version waits for fresh order and routing checks.
+3. Switch to French and download the note. Look for **À refaire** twice. Verify both items again. Only then should the note propose one supervised shift.
+
+This bug affected the fictional training exercise. The [browser regression](qa/browser.mjs) checks both languages. With Chrome and playwright-core already available, run `node --test --test-name-pattern='^Pilot:' qa/browser.mjs`. The calculation tests run with Node alone via `node --test tests/pilot.test.mjs`.
+
 ## Can an exported handoff contradict the screen?
 
 The [Playwright checks](qa/browser.mjs) start with a supervised shift recommendation, download the handoff, then simulate a failed restore. After switching to French, the next file must lead with the same stop decision as the screen. The test reads the downloaded text and checks the failed item. It also restarts the exercise to confirm that the previous results have cleared.
