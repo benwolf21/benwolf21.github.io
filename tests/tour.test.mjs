@@ -70,7 +70,7 @@ test('each transcript has one return to its own video and a switch to the other 
     const html=lang==='en'?page:read(home)
     const section=transcript.split('<section id="'+lang+'" lang="'+lang+'">')[1].split('</section>')[0]
     const links=Array.from(section.matchAll(/<a [^>]*href="([^"]+)"/g),match=>match[1])
-    assert.deepEqual(links.filter(url=>url.endsWith('#tour')),[home+'#tour'],lang)
+    assert.deepEqual(links.filter(url=>url.endsWith('#tour')&&!url.includes('?')),[home+'#tour'],lang)
     assert.ok(links.includes('#'+other))
     assert.ok(html.includes('id="tour"'))
     assert.ok(html.includes('href="transcript.html#'+lang+'"'))
@@ -82,11 +82,14 @@ test('every visible transcript timestamp matches its corresponding caption start
     const section=transcript.split('<section id="'+lang+'"')[1].split('</section>')[0]
     const cues=read(path).trim().split(/\r?\n\r?\n/).slice(1).map(cue=>{
       const [times,...lines]=cue.split(/\r?\n/)
-      return {start:times.slice(3,8),text:lines.join(' ')}
+      return {start:times.slice(3,8),seconds:(Number(times.slice(3,5))*60+Number(times.slice(6,12))).toFixed(3),text:lines.join(' ')}
     })
-    const paragraphs=section.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>([^<]+)<\/p>/g)
+    const paragraphs=section.matchAll(/<a class="chapter" href="([^"]+)"><time datetime="([^"]+)">([^<]+)<\/time><span>[^<]+<\/span><\/a>([^<]+)<\/p>/g)
     let index=0
-    for(const [,duration,label,paragraph] of paragraphs){
+    for(const [,url,duration,label,paragraph] of paragraphs){
+      const home=lang==='en'?'./':'fr.html'
+      assert.equal(url,home+'?at='+cues[index].seconds+'#tour')
+      assert.ok(read('assets/tour-chapters.mjs').includes("'"+cues[index].seconds+"'"))
       const start=cues[index].start
       const [m,s]=start.split(':').map(Number)
       assert.equal(label,start)

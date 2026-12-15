@@ -6,6 +6,12 @@ GitHub Pages serves the HTML, CSS and interactive JavaScript examples. The walkt
 
 Run `python3 -m http.server 8080 --bind 127.0.0.1` from this folder to preview the site locally.
 
+## Jump to a moment in the walkthrough
+
+[See the baker’s screen at 00:35](https://benwolf21.github.io/?at=35.791#tour) or [voir le passage au français à 00:48](https://benwolf21.github.io/fr.html?at=48.291#tour). Each [transcript](https://benwolf21.github.io/transcript.html#en) link opens a paused video at the exact caption start. The language switch keeps the selected chapter.
+
+The [Chrome test](qa/chapters.mjs) checks all five chapters in each language at 320 and 1280 pixels. With the preview server above running and Chrome and playwright-core available, run `TOUR_URL=http://127.0.0.1:8080/ node --test qa/chapters.mjs`.
+
 ## Do the examples give the right answers?
 
 [![Portfolio checks](https://github.com/benwolf21/benwolf21.github.io/actions/workflows/tour.yml/badge.svg)](https://github.com/benwolf21/benwolf21.github.io/actions/workflows/tour.yml)
