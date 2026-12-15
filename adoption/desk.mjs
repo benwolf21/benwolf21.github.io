@@ -1,8 +1,10 @@
 import {teams,review,followUp} from './review.mjs'
 
 const en = {
-  label:'Customer success · Fictional support desk', title:'More handoffs. Fewer people using the tool.',
-  intro:'Eight agents share a support desk. Each ticket handoff passes a case to a teammate. Compare two weeks, then practice a check-in below the table. Choose South to hear from a new user.',
+  label:'Customer success · Fictional support desk', title:{All:'More handoffs. Fewer people using the tool.',North:'One agent handled every North transfer in week 2.',South:'South doubled its active users.'},
+  split:(a,b,c,d)=>`N1 went from ${a} to ${b} handoffs. Everyone else combined went from ${c} to ${d}.`,
+  joined:(n,total)=>`S3 and S4 became active in week 2. Together they completed ${n} of the team’s ${total} handoffs that week.`,
+  intro:'Eight agents share a support desk. Each ticket handoff passes a case to a teammate. Compare two weeks, then practice a check-in below the table. Choose South to hear from S3.',
   controls:'Review scope', All:'All seats', North:'North', South:'South',
   totals:'Handoffs', active:'Active seats', retained:'Retained', new:'Newly active', lapsed:'Lapsed', inactive:'Inactive',
   finding:{
@@ -26,7 +28,9 @@ const en = {
   error:'The full eight-seat record is unavailable. Reload to retry or check the source data below.'
 }
 const fr = {
-  label:'Réussite client · Service d’assistance fictif', title:'Plus de transferts, moins d’utilisateurs.',
+  label:'Réussite client · Service d’assistance fictif', title:{All:'Plus de transferts, moins d’utilisateurs.',North:'Au Nord, une seule personne a effectué tous les transferts de la deuxième semaine.',South:'Le Sud a doublé son nombre de comptes actifs.'},
+  split:(a,b,c,d)=>`N1 est passé de ${a} à ${b} transferts. Ensemble, les autres membres sont passés de ${c} à ${d}.`,
+  joined:(n,total)=>`En deuxième semaine, les deux nouveaux comptes actifs, S3 et S4, ont réalisé ${n} des ${total} transferts de l’équipe.`,
   intro:'Huit agents se partagent les demandes d’assistance. Chaque transfert confie un ticket à un collègue. Comparez les deux semaines, puis simulez un entretien sous le tableau. Choisissez le Sud pour découvrir les débuts de S3.',
   controls:'Périmètre', All:'Ensemble', North:'Nord', South:'Sud',
   totals:'Transferts', active:'Comptes actifs', retained:'Toujours actifs', new:'Nouveaux actifs', lapsed:'Activité interrompue', inactive:'Inactif',
@@ -139,13 +143,15 @@ function render(){
   const french = location.hash === '#fr', t = french ? fr : en
   const lang = french ? 'fr' : 'en'
   document.documentElement.lang = lang
-  document.title = t.title+' · Ben Abrahami'
+  const title = failed || !members ? (french ? 'Bilan d’activité' : 'Activity review') : t.title[scope]
+  document.title = title+' · Ben Abrahami'
+  el('title').textContent = title
   document.querySelector('.brand').href = french ? '../fr.html#work' : '../#work'
   el('pilot').href = french ? '../pilot/#fr' : '../pilot/'
   el('pilot').textContent = french ? 'Évaluer un essai avant le déploiement ↗' : 'Review a pre-launch pilot ↗'
   el('queue').href = french ? '../queue/#fr' : '../queue/'
   Object.assign(el('language'), french ? {lang:'en',textContent:'English',href:'#en'} : {lang:'fr',textContent:'Français',href:'#fr'})
-  for(const key of ['label','title','intro','guide','queue','error']) el(key).textContent=t[key]
+  for(const key of ['label','intro','guide','queue','error']) el(key).textContent=t[key]
   el('error').hidden = !failed
   if(!members || failed) return
   el('dashboard').hidden = false
@@ -168,7 +174,12 @@ function render(){
     box.append(node('b',value))
     stats.append(box)
   }
-  el('summary').replaceChildren(stats,node('p',t.finding[scope]))
+  // Compare the same people across weeks, even when someone stops using the tool.
+  const n1 = data.rows.find(m=>m.id==='N1')
+  const detail = scope==='South'
+    ? t.joined(data.rows.filter(m=>m.state==='new').reduce((sum,m)=>sum+m.week2,0),data.totals[1])
+    : t.split(n1.week1,n1.week2,data.totals[0]-n1.week1,data.totals[1]-n1.week2)
+  el('summary').replaceChildren(stats,node('p',detail),node('div',t.finding[scope]))
   const peak = Math.max(...members.flatMap(m => [m.week1,m.week2]))
   const names = french ? {retained:'Maintenue',new:'Nouvelle',lapsed:'Interrompue',inactive:'Aucune'} : t
   document.querySelector('tbody').replaceChildren(...data.rows.map(m => {
@@ -244,9 +255,9 @@ function render(){
     return block
   }))
   el('download').onclick = () => {
-    const lines = [t.label+' · '+t[scope],t.definition,'',
+    const lines = [t.label+' · '+t[scope],title,t.definition,'',
       ...Object.entries(metrics).map(([key,value]) => t[key]+'  '+value),
-      t.finding[scope],'',[t.seat,t.week1,t.week2,t.change].join('\t'),
+      detail,t.finding[scope],'',[t.seat,t.week1,t.week2,t.change].join('\t'),
       ...data.rows.map(m => [m.id,m.week1,m.week2,names[m.state]].join('\t')),
       '',t.owner,...notes,el('guide').href]
     const link = node('a')
