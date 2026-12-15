@@ -1,0 +1,70 @@
+// Run separately with node --test adoption/browser.mjs using playwright-core and Chrome.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {readFile} from 'node:fs/promises'
+import {fileURLToPath} from 'node:url'
+
+test('team evidence, keyboard simulation and bilingual handoff stay consistent', async t=>{
+  const browser = await chromium.launch({channel:'chrome'})
+  t.after(()=>browser.close())
+  for (const width of [320,1280]) {
+    const page = await browser.newPage({viewport:{width,height:820},serviceWorkers:'block'})
+    const errors = []
+    let corrupt = false
+    page.setDefaultTimeout(4000)
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.route('**/*',async route=>{
+      const url = new URL(route.request().url())
+      const name = url.pathname === '/adoption/' ? '/adoption/index.html' : url.pathname
+      if(url.origin!=='https://portfolio.test' || !/^\/(mark\.svg|style\.css|adoption\/(index\.html|review\.css|desk\.mjs|review\.mjs|data\.json))$/.test(name)){
+        errors.push(name)
+        return route.abort()
+      }
+      if(corrupt && name.endsWith('data.json')){
+        const data = JSON.parse(await readFile(new URL('./data.json',import.meta.url),'utf8'))
+        if(width===320) data.members.pop()
+        else data.members.find(m=>m.id==='N2').week2=1
+        return route.fulfill({json:data})
+      }
+      await route.fulfill({path:fileURLToPath(new URL('..'+name,import.meta.url)),contentType:name.endsWith('.mjs')?'text/javascript':undefined})
+    })
+    await page.goto('https://portfolio.test/adoption/')
+    await page.waitForSelector('#dashboard')
+    const metrics = () => page.locator('.stats b').allTextContents()
+    const fit = async () => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert.deepEqual(await metrics(),['12 → 18','6 → 5','3 / 6','2','3'])
+    await fit()
+    await page.locator('#North').press('Enter')
+    assert.deepEqual(await metrics(),['8 → 10','4 → 1','1 / 4','0','3'])
+    const toggle = id => page.getByRole('checkbox',{name:id}).press('Space')
+    await toggle('N1')
+    await toggle('N3')
+    assert.match(await page.locator('#result').innerText(),/Below target/)
+    await toggle('N4')
+    assert.match(await page.locator('#result').innerText(),/Target met/)
+    await page.locator('#language').press('Enter')
+    await page.waitForSelector('html[lang=fr]')
+    assert.match(await page.locator('#result').innerText(),/3 \/ 4 · Objectif atteint/)
+    await fit()
+    const pending = page.waitForEvent('download')
+    await page.locator('#download').press('Enter')
+    const download = await pending
+    assert.equal(download.suggestedFilename(),'adoption-north-fr.txt')
+    const report = await readFile(await download.path(),'utf8')
+    assert.match(report,/N1\t2\t10\tMaintenue/)
+    assert.match(report,/N2\t2\t0\tInterrompue/)
+    assert.match(report,/23 novembre/)
+    assert.doesNotMatch(report,/S4|Objectif atteint/)
+    await page.locator('#South').press('Enter')
+    assert.deepEqual(await metrics(),['4 → 8','2 → 4','2 / 2','2','0'])
+    assert.equal(await page.locator('input:checked').count(),0)
+    await fit()
+    corrupt = true
+    await page.reload()
+    await page.waitForSelector('#error')
+    assert.ok(await page.locator('#dashboard').isHidden())
+    assert.deepEqual(errors,[])
+    await page.close()
+  }
+})
