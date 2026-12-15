@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {incidents,verdict} from '../counter/cases.mjs'
 
 test('exercise covers a retry, two orders and missing and swapped tickets',()=>{
- assert.deepEqual(incidents.map(verdict),['retry','review','missing','routing'])
+ assert.deepEqual(incidents.map(verdict),['retry','review','missing','routing','edit'])
  for(const {requests,orders} of incidents){
    assert.deepEqual([...new Set(requests.map(row=>String(row[3])))],Object.keys(orders))
  }
@@ -46,7 +46,7 @@ test('support links round-trip every case in both languages without the answer',
 
 test('invalid links never select a nonexistent case',async()=>{
  const {route}=await import('../counter/cases.mjs')
- for(const hash of ['','#fr-0','#en--1','#en-2-extra','#en-5','#en-3?answer=missing']){
+ for(const hash of ['','#fr-0','#en--1','#en-2-extra','#en-6','#en-3?answer=missing']){
    assert.equal(route(hash).index,0)
  }
  assert.deepEqual(route('#fr-99'),{lang:'fr',index:0})
@@ -60,4 +60,16 @@ test('identical counts cannot certify that the right stations got the work',()=>
  assert.equal(verdict(example),'retry')
  example.items[624]=['baguettes','cake','cake']
  assert.equal(verdict(example),'routing')
+})
+
+test('one complete set of tickets can still carry the wrong inscription',()=>{
+ const order=structuredClone(incidents[4])
+ assert.equal(verdict(order),'edit')
+ order.inscription.kitchen='Bonne fete, Lea !'
+ assert.equal(verdict(order),'edit')
+ order.inscription.kitchen=order.inscription.requested
+ assert.equal(verdict(order),'retry')
+ for(const [file,lang] of [['index.html','en'],['fr.html','fr']]){
+   assert.ok(readFileSync(new URL('../'+file,import.meta.url),'utf8').includes('href="counter/#'+lang+'-5"'))
+ }
 })

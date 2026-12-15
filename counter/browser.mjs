@@ -25,7 +25,7 @@ test('check kitchen slips and downloads in both languages',async t=>{
     page.setDefaultTimeout(5000)
     await page.goto(new URL('counter/',base).href)
     await page.waitForSelector('#choices button')
-    for(const [i,ids] of [[318],[421,422],[516],[624]].entries()){
+    for(const [i,ids] of [[318],[421,422],[516],[624],[725]].entries()){
       await page.locator('#cases button').nth(i).click()
       for(const lang of ['en','fr']){
         if(await page.locator('html').getAttribute('lang')!==lang)await page.click('#switch')
@@ -37,7 +37,7 @@ test('check kitchen slips and downloads in both languages',async t=>{
         const lines=await page.locator('#orders li').allTextContents()
         if(i===2)assert.match(lines[2],lang==='en'?/missing/:/absent/)
         if(i===3)assert.match(lines[1],lang==='en'?/Cakes.*tart/:/Gâteaux.*tarte/)
-        await page.locator('#choices button').nth((i+1)%4).click()
+        await page.locator('#choices button').nth((i+1)%5).click()
         assert.equal(await page.isVisible('#handoff'),false)
         await page.locator('#choices button').nth(i).press('Enter')
         assert.equal(await page.isVisible('#handoff'),true)
@@ -50,6 +50,12 @@ test('check kitchen slips and downloads in both languages',async t=>{
         const notes=await readFile(await download.path(),'utf8')
         assert.ok(notes.includes(await page.innerText('#message')))
         for(const line of await page.locator('#orders li').allTextContents())assert.ok(notes.includes(line))
+        if(i===4){
+          assert.match(notes,/Bonne fête, Léa !/)
+          assert.match(notes,/Happy Birthday/)
+          assert.match(notes,lang==='fr'?/Actualisez/:/refresh/)
+          assert.match(notes,/api\/replay.mjs/)
+        }else assert.doesNotMatch(notes,/Bonne fête/)
         assert.ok(notes.includes('POST /api/orders'))
         assert.equal(download.suggestedFilename(),'bakery-case-'+lang+'-'+(i+1)+'.txt')
       }
@@ -57,7 +63,7 @@ test('check kitchen slips and downloads in both languages',async t=>{
     }
     await page.click('#next')
     assert.match(await page.innerText('#progress'),/^0 /)
-    assert.equal(titles.size,8)
+    assert.equal(titles.size,10)
     assert.deepEqual(errors,[])
     await page.close()
   }
