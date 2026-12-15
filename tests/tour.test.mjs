@@ -234,3 +234,20 @@ test('both French bakery links request a localized first visit', () => {
     assert.deepEqual(links.map(match => match[1]), expected)
   }
 })
+
+test('Work Hours rejects hidden formatting before trimming copied amounts',async()=>{
+  const {ledger}=await import('../shifts/ledger.mjs')
+  for(const text of ['25.50','25,50']){
+    for(const mark of ['\ufeff','\u200b','\u2060']){
+      for(const input of [mark+text,text+mark,text.slice(0,2)+mark+text.slice(2)]){
+        const {status,rows,total}=ledger(input)
+        assert.equal(status,'invisible')
+        assert.equal(total,null)
+        assert.deepEqual(rows.map(r=>r.amount),[null,8000])
+      }
+    }
+    assert.equal(ledger('\u202f'+text+'\u00a0').total,13100)
+  }
+  for(const input of ['.75',',01'])assert.equal(ledger(input).status,'mismatch')
+  for(const input of ['.',',','90071992547409.90'])assert.equal(ledger(input).status,'format')
+})

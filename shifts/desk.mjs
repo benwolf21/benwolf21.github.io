@@ -12,6 +12,10 @@ const en={
   example:'How could a wrong rate pass the check?',
   cause:'A spreadsheet can add zeros in front of a number. In an earlier version of this exercise, the field stopped at 18 characters. Pasting 000000000000025.509 cut off the final 9, so the app accepted 25.50. Try the same entry now. Both shifts should stay visible and the total should stay on hold.',
   sample:'Test the long entry',
+  hiddenExample:'Why did a correct-looking rate fail?',
+  hiddenHint:'A copied amount can include an invisible character. Try the sample below. It looks like 25.50, but the Mac app rejects it. Select the entire amount and type it again to clear the hidden character.',
+  hiddenSample:'Try a copied rate',
+  invisible:'The entry contains an invisible character. Select the entire amount, type 25.50 and check again.',
   format:'Use a positive amount with up to two decimal places. Try 25.50 or 25,50.',
   mismatch:'That amount differs from the confirmed $25.50. Both shifts are unchanged.',
   verified:'Correct. Both original shifts are included in the $131 estimate.',
@@ -30,6 +34,10 @@ const fr={
   example:'Comment un taux incorrect a-t-il pu passer le contrôle ?',
   cause:'Un tableur peut ajouter des zéros devant un nombre. Dans une ancienne version de cet exercice, le champ s’arrêtait à 18 caractères. En collant 000000000000025,509, on perdait le dernier 9. L’application acceptait alors 25,50. Refaites le test. Les deux services doivent rester visibles et le total doit rester en attente.',
   sample:'Tester la saisie trop longue',
+  hiddenExample:'Pourquoi ce taux semble-t-il correct malgré l’erreur ?',
+  hiddenHint:'Un montant copié peut contenir un caractère invisible. Essayez cet exemple. Le montant affiché est 25,50 mais la version Mac le refuse. Sélectionnez le montant entier et retapez-le pour supprimer ce caractère.',
+  hiddenSample:'Essayer un taux copié',
+  invisible:'La saisie contient un caractère invisible. Sélectionnez le montant entier, tapez 25,50 et vérifiez à nouveau.',
   format:'Entrez un montant positif avec au maximum deux décimales. Essayez 25,50 ou 25.50.',
   mismatch:'Ce montant ne correspond pas au taux confirmé de 25,50 $. Les deux services restent intacts.',
   verified:'Exact. Les deux services sont compris dans le total estimé de 131 $.',
@@ -64,15 +72,17 @@ function render(){
   el('rate').setAttribute('aria-invalid',String(checked&&total===null))
 }
 document.querySelector('form').onsubmit=event=>{event.preventDefault();checked=true;render()}
-el('sample').onclick=()=>{
+function demonstrate(value){
   const rate=el('rate')
-  rate.value=(location.hash==='#fr'?'25,509':'25.509').padStart(19,'0')
+  rate.value=value
   checked=true
   render()
   rate.focus()
   rate.setSelectionRange(rate.value.length,rate.value.length)
   el('feedback').scrollIntoView({block:'nearest'})
 }
+el('sample').onclick=()=>demonstrate((location.hash==='#fr'?'25,509':'25.509').padStart(19,'0'))
+el('hiddenSample').onclick=()=>demonstrate('\ufeff'+(location.hash==='#fr'?'25,50':'25.50'))
 el('rate').oninput=()=>{if(checked){checked=false;render()}}
 el('reset').onclick=()=>{checked=false;el('rate').value='1,000';render();el('rate').select()}
 window.addEventListener('hashchange',render)

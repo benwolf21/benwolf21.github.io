@@ -747,3 +747,36 @@ test('Pilot: the QA replay preserves the real trial and its bilingual downloads'
     await checkWidth(page)
   }
 })
+
+test('Work Hours: copied rates keep the full hidden mark until replaced',async t=>{
+  for(const width of [320,1280]){
+    const page=await scenario(t,'/shifts/',width)
+    const rate=page.locator('#rate')
+    await page.locator('#hiddenExample').press('Enter')
+    for(const lang of ['en','fr']){
+      const amount=lang==='en'?'25.50':'25,50'
+      await page.locator('#hiddenSample').press('Enter')
+      assert.equal(await rate.inputValue(),'\ufeff'+amount)
+      assert.equal(await rate.getAttribute('aria-invalid'),'true')
+      assert.match(await page.innerText('#feedback'),lang==='en'?/invisible character/:/caractère invisible/)
+      assert.match(await page.innerText('#total'),/On hold|En attente/)
+      await checkWidth(page)
+      await page.locator('#language').press('Enter')
+      await page.waitForSelector(lang==='en'?'html[lang=fr]':'html[lang=en]')
+      assert.equal(await rate.inputValue(),'\ufeff'+amount)
+      assert.match(await page.innerText('#feedback'),lang==='fr'?/invisible character/:/caractère invisible/)
+      await rate.selectText()
+      await page.keyboard.insertText(amount)
+      await rate.press('Enter')
+      assert.equal(await rate.getAttribute('aria-invalid'),'false')
+      assert.match(await page.innerText('#total'),/131/)
+      await rate.selectText()
+      await page.keyboard.insertText(amount+'\ufeff')
+      assert.match(await page.innerText('#total'),/On hold|En attente/)
+      await rate.press('Enter')
+      assert.match(await page.innerText('#feedback'),/invisible/)
+      assert.equal(await page.locator('tbody tr').count(),2)
+      await checkWidth(page)
+    }
+  }
+})
