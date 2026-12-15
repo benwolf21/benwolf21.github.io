@@ -170,7 +170,7 @@ function render(){
   }
   const other=french?'en':'fr'
   Object.assign(el('language'),{lang:other,href:'#'+other+'-'+num,textContent:french?'English':'Français'})
-  document.querySelector('header a').href=french?'../fr.html#work':'../#work'
+  document.querySelector('header a').href=french?'../fr.html#examples':'../#examples'
   el('guide').href=root+(french?'pilote-fr.md':'pilot.md')
   el('support').href='../counter/'+(french?'#fr':'')
   el('rounds').setAttribute('aria-label',t.round)

@@ -223,7 +223,7 @@ function render() {
   const closed = Number(el('close').value) || null
   document.documentElement.lang = french ? 'fr' : 'en'
   document.title = t.title+' · Ben Abrahami'
-  document.querySelector('.brand').href = french ? '../fr.html#work' : '../#work'
+  document.querySelector('.brand').href = french ? '../fr.html#examples' : '../#examples'
   el('queue').href = french ? '../queue/#fr' : '../queue/'
   Object.assign(el('language'), french ? {lang:'en', textContent:'English', href:'#en'} : {lang:'fr', textContent:'Français', href:'#fr'})
   showStory(t)

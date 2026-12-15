@@ -82,7 +82,7 @@ function render(){
   const french=location.hash==='#fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
 
-  document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
+  document.querySelector('.brand').href=french?'../fr.html#examples':'../#examples'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
   for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','restore','spaces','erase','strip','sheet','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
   if(exercise==='blank'||exercise==='swap'){

@@ -6,14 +6,17 @@ const video=document.querySelector('#tour video')
 const language=document.querySelector('header .language')
 const other=language.href
 
-function updateLanguage(){
+function syncNavigation(){
+  // A return from a practice case should reveal the list even in browsers
+  // that don't expand a closed disclosure for a fragment navigation.
+  if(location.hash==='#examples')document.querySelector('#examples').closest('details').open=true
   const url=new URL(other)
-  if(['#work','#about','#tour'].includes(location.hash))url.hash=location.hash
+  if(['#work','#about','#tour','#examples'].includes(location.hash))url.hash=location.hash
   if(url.hash==='#tour' && chapters.includes(start))url.searchParams.set('at',start)
   language.href=url.href
 }
-updateLanguage()
-window.addEventListener('hashchange',updateLanguage)
+syncNavigation()
+window.addEventListener('hashchange',syncNavigation)
 
 if(location.hash==='#tour' && chapters.includes(start)){
   video.addEventListener('loadedmetadata',()=>{

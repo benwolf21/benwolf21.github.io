@@ -50,7 +50,7 @@ function render(){
   const french=location.hash==='#fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
   document.title=t.title+' · Work Hours'
-  document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
+  document.querySelector('.brand').href=french?'../fr.html#examples':'../#examples'
   Object.assign(el('language'),french?{lang:'en',href:'#en',textContent:'English'}:{lang:'fr',href:'#fr',textContent:'Français'})
   for(const id of Object.keys(t))if(el(id))el(id).textContent=t[id]
   const money=cents=>new Intl.NumberFormat(french?'fr-CA':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol'}).format(cents/100)

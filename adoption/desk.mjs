@@ -146,7 +146,7 @@ function render(){
   const title = failed || !members ? (french ? 'Bilan d’activité' : 'Activity review') : t.title[scope]
   document.title = title+' · Ben Abrahami'
   el('title').textContent = title
-  document.querySelector('.brand').href = french ? '../fr.html#work' : '../#work'
+  document.querySelector('.brand').href = french ? '../fr.html#examples' : '../#examples'
   el('pilot').href = french ? '../pilot/#fr' : '../pilot/'
   el('pilot').textContent = french ? 'Évaluer un essai avant le déploiement ↗' : 'Review a pre-launch pilot ↗'
   el('queue').href = french ? '../queue/#fr' : '../queue/'
