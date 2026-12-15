@@ -1,0 +1,39 @@
+// Consume the same modules used on the published pages. See qa/verify.py.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {snapshot} from '../queue/review.mjs'
+import {review} from '../adoption/review.mjs'
+import {replay} from '../pagination/replay.mjs'
+
+const reference = JSON.parse(readFileSync(0, 'utf8'))
+assert.equal(reference.queue.length, 64)
+for (const {minute, handled, expected} of reference.queue) {
+  const rows = snapshot(minute, new Set(handled))
+  const actual = rows.map(({id, since, left, state}) => [id, since, left, state])
+  assert.deepEqual(actual, expected, 'Queue at minute '+minute+' after replies to '+JSON.stringify(handled))
+}
+console.log('Queue: priority, wait start, deadline and warning agree for 64 combinations.')
+
+const {members} = JSON.parse(readFileSync(new URL('../adoption/data.json', import.meta.url), 'utf8'))
+assert.deepEqual(members, reference.roster, 'Weekly totals for each seat must match the original events')
+assert.equal(reference.accounts.length, 257)
+for (const {input, summaries, label} of reference.accounts) {
+  for (const expected of summaries) {
+    const {rows, totals, active, retained, new: joined, lapsed} = review(input, expected.team)
+    assert.deepEqual({
+      team: expected.team, seats: rows.length, volume1: totals[0], volume2: totals[1],
+      active1: active[0], active2: active[1], retained, newly_active: joined, lapsed
+    }, expected, 'Account review: '+label+' / '+expected.team)
+  }
+}
+console.log('Adoption: both teams agree for the original account and 256 four-seat patterns.')
+
+assert.equal(reference.exports.length, 4)
+for (const {closed, frozen, trace, missing} of reference.exports) {
+  const result = replay(closed, frozen)
+  const context = 'Export: closed='+closed+', snapshot='+frozen
+  const pages = result.pages.map(({url:path, status, ids}) => ({path,status,ids}))
+  assert.deepEqual(pages, trace, context+' request or response')
+  assert.deepEqual(result.missing, missing, context+' missing IDs')
+}
+console.log('Export: each page and missing ID agree with four local HTTP replays.')

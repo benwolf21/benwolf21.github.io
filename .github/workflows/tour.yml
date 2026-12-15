@@ -1,10 +1,10 @@
-name: Bakery tour
+name: Portfolio checks
 on:
   pull_request:
-    paths: ["qa/import-download.test.mjs", "adoption/**", "pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["qa/**", "adoption/**", "pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
   push:
     branches: [main]
-    paths: ["qa/import-download.test.mjs", "adoption/**", "pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["qa/**", "adoption/**", "pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
 permissions:
   contents: read
 jobs:
@@ -18,3 +18,29 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/tour.test.mjs qa/import-download.test.mjs adoption/review.test.mjs pagination/replay.test.mjs
+
+  compare:
+    name: Compare four demos with the support examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: benwolf21/technical-support-portfolio
+          ref: 1561e75156c307a25ab9315dd3823d145c64514e
+          path: technical-support-portfolio
+          persist-credentials: false
+          sparse-checkout: |
+            implementation/queue_review.py
+            sql
+            adoption
+            pagination
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 -B -S site/qa/verify.py
