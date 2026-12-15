@@ -1,0 +1,62 @@
+import {ledger} from './ledger.mjs'
+
+const en={
+  label:'Work Hours · Practice with fictional shifts',title:'Two shifts. Why is the total missing?',
+  intro:'You worked two hours at Market and four at Café. Market’s hourly rate was saved as “1,000”. Should the app guess what that means?',
+  shifts:'Your saved shifts',job:'Job',hours:'Hours',amount:'Pay',estimate:'Estimated pay',unknown:'On hold',review:'Check rate',
+  why:'Both shifts are here. Showing only the Café pay as your total would leave out two hours of work.',
+  fixed:'Two shifts, six hours. Market adds $51 to the $80 from Café. No hours were added or removed.',
+  fix:'Correct the rate',manager:'The manager confirms $25.50 per hour at Market. Replace the unclear number below. Leave both shifts as they are.',
+  prompt:'Market hourly rate in US dollars',apply:'Check the rate',reset:'Start over',
+  format:'Use a positive amount with up to two decimal places. Try 25.50 or 25,50.',
+  mismatch:'That amount differs from the confirmed $25.50. Both shifts are unchanged.',
+  verified:'Correct. Both original shifts are included in the $131 estimate.',
+  scope:'Browser exercise based on the Mac practice ledger. Only the confirmed rate unlocks this example. It uses straight time before deductions. Nothing is saved or sent.',
+  practice:'Compare with the Mac app ↗',tests:'Rate repair tests ↗',recovery:'Unreadable file tests ↗'
+}
+const fr={
+  label:'Work Hours · Exercice fictif',title:'Deux services. Où est le total ?',
+  intro:'Vous avez travaillé deux heures chez Market et quatre chez Café. Le taux horaire de Market indique « 1,000 ». L’appli devrait-elle deviner le montant ?',
+  shifts:'Services enregistrés',job:'Emploi',hours:'Heures',amount:'Montant',estimate:'Salaire estimé',unknown:'En attente',review:'À vérifier',
+  why:'Les deux services sont là. Si on affichait uniquement le salaire de Café comme total, il manquerait deux heures de travail.',
+  fixed:'Deux services, six heures. Les 51 $ de Market s’ajoutent aux 80 $ de Café. Aucune heure ajoutée ni supprimée.',
+  fix:'Corriger le taux',manager:'Le responsable confirme un taux horaire de 25,50 $ chez Market. Remplacez le montant ambigu sans modifier les heures.',
+  prompt:'Taux horaire de Market en dollars américains',apply:'Vérifier le taux',reset:'Recommencer',
+  format:'Entrez un montant positif avec au maximum deux décimales. Essayez 25,50 ou 25.50.',
+  mismatch:'Ce montant ne correspond pas au taux confirmé de 25,50 $. Les deux services restent intacts.',
+  verified:'Exact. Les deux services sont compris dans le total estimé de 131 $.',
+  scope:'Exercice inspiré de la version Mac. Seul le taux confirmé permet d’afficher le total. Calcul au taux normal avant retenues. Rien n’est enregistré ni envoyé.',
+  practice:'Comparer avec la version Mac ↗',tests:'Tests de correction du taux ↗',recovery:'Tests de fichier illisible ↗'
+}
+const el=id=>document.getElementById(id)
+let checked=false
+function render(){
+  const french=location.hash==='#fr',t=french?fr:en
+  document.documentElement.lang=french?'fr':'en'
+  document.title=t.title+' · Work Hours'
+  document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
+  Object.assign(el('language'),french?{lang:'en',href:'#en',textContent:'English'}:{lang:'fr',href:'#fr',textContent:'Français'})
+  for(const id of Object.keys(t))if(el(id))el(id).textContent=t[id]
+  const money=cents=>new Intl.NumberFormat(french?'fr-CA':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol'}).format(cents/100)
+  const {rows,status,total}=ledger(checked?el('rate').value:'1,000')
+  const body=document.querySelector('tbody')
+  body.replaceChildren()
+  for(const row of rows){
+    const tr=body.insertRow()
+    const heading=document.createElement('th')
+    heading.scope='row'
+    heading.textContent=row.job
+    tr.append(heading)
+    tr.insertCell().textContent=row.hours
+    tr.insertCell().textContent=row.amount===null?t.review:money(row.amount)
+  }
+  el('total').textContent=total===null?t.unknown:money(total)
+  el('why').textContent=total===null?t.why:t.fixed
+  el('feedback').textContent=checked?t[status]:''
+  el('rate').setAttribute('aria-invalid',String(checked&&total===null))
+}
+document.querySelector('form').onsubmit=event=>{event.preventDefault();checked=true;render()}
+el('rate').oninput=()=>{if(checked){checked=false;render()}}
+el('reset').onclick=()=>{checked=false;el('rate').value='1,000';render();el('rate').select()}
+window.addEventListener('hashchange',render)
+render()

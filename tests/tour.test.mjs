@@ -34,7 +34,8 @@ test('both homepages expose the same six studies in the same order',()=>{
  assert.equal(paths(page).length,6)
  assert.deepEqual(paths(page).map(path=>path.split('#')[0]),paths(fr).map(path=>path.split('#')[0]))
  for(const html of [page,fr]){
-   assert.ok(paths(html).includes('https://github.com/benwolf21/work-hours/pull/1'))
+   assert.ok(paths(html).includes(html===fr?'shifts/#fr':'shifts/'))
+   assert.ok(read('shifts/index.html').includes('https://github.com/benwolf21/work-hours/pull/1'))
    assert.ok(paths(html).includes(html===fr?'imports/#fr':'imports/'))
    assert.equal(new Set(paths(html)).size,6)
  }
@@ -175,4 +176,18 @@ test('the queue warns at 15 minutes without masking a due or overdue ticket',asy
   const {replyState}=await import('../queue/review.mjs')
   assert.deepEqual([null,-1,0,1,15,16].map(replyState),
     ['answered','overdue','due_now','due_soon','due_soon','waiting'])
+})
+
+test('the Work Hours exercise keeps both shifts through failed and repeated checks',async()=>{
+  const {ledger}=await import('../shifts/ledger.mjs')
+  const original=[['Market',2],['Café',4]]
+  for(const input of ['1,000','1.000','25,5.0','25.500','25e0','0','-25','', '25.49','25','25.50','25,5',' 25,50 ','1,000']){
+    const {rows,status,total}=ledger(input)
+    assert.deepEqual(rows.map(r=>[r.job,r.hours]),original)
+    assert.equal(rows[1].amount,8000)
+    const valid=['25.50','25,5',' 25,50 '].includes(input)
+    assert.equal(status,valid?'verified':['25','25.49'].includes(input)?'mismatch':'format')
+    assert.equal(total,valid?13100:null)
+    assert.equal(rows[0].amount,valid?5100:null)
+  }
 })

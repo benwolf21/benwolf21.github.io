@@ -1,10 +1,10 @@
 name: Portfolio checks
 on:
   pull_request:
-    paths: ["qa/**", "adoption/**", "pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["qa/**", "adoption/**", "pagination/**", "queue/**", "shifts/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
   push:
     branches: [main]
-    paths: ["qa/**", "adoption/**", "pagination/**", "queue/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
+    paths: ["qa/**", "adoption/**", "pagination/**", "queue/**", "shifts/**", "imports/**", "pilot/pilot.css", "assets/tour*", "index.html", "fr.html", "style.css", "transcript.html", "tests/tour.test.mjs", ".github/workflows/tour.yml"]
 permissions:
   contents: read
 jobs:

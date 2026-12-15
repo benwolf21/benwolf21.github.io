@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Work Hours · Ben Abrahami</title>
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="ledger.css">
+<script type="module" src="desk.mjs"></script>
+</head>
+<body>
+<header><a class="brand" href="../#work"><img src="../mark.svg" width="37" height="37" alt="">Ben Abrahami</a>
+<a id="language" href="#fr" lang="fr" class="language">Français</a></header>
+<main>
+<div class="eyebrow" id="label"></div>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<noscript><a href="https://github.com/benwolf21/work-hours#try-the-recovery-in-one-minute">Read the example · Voir l’exemple</a></noscript>
+<div class="layout">
+<section aria-labelledby="shifts">
+<h2 id="shifts"></h2>
+<table>
+<thead><tr><th id="job" scope="col"></th><th id="hours" scope="col"></th><th id="amount" scope="col"></th></tr></thead>
+<tbody></tbody>
+</table>
+<div class="sum"><span id="estimate"></span><b id="total"></b></div>
+<p id="why"></p>
+</section>
+<section class="repair" aria-labelledby="fix">
+<h2 id="fix"></h2>
+<p id="manager"></p>
+<form autocomplete="off">
+<label id="prompt" for="rate"></label>
+<input id="rate" value="1,000" inputmode="decimal" maxlength="18" aria-describedby="feedback">
+<button id="apply" type="submit"></button>
+</form>
+<p id="feedback" role="status"></p>
+<button id="reset" type="button"></button>
+</section>
+</div>
+<p id="scope"></p>
+</main>
+<footer>
+<a id="practice" href="https://github.com/benwolf21/work-hours#try-the-recovery-in-one-minute"></a>
+<a id="tests" href="https://github.com/benwolf21/work-hours/pull/4"></a>
+<a id="recovery" href="https://github.com/benwolf21/work-hours/pull/1"></a>
+</footer>
+</body></html>

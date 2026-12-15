@@ -23,7 +23,7 @@ async function scenario(t,path,width){
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
     const file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname
-    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot|queue)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
+    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot|queue|shifts)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
       errors.push('Unexpected request: '+url.pathname)
       return route.abort()
     }
@@ -330,5 +330,38 @@ test('Queue: the next shift keeps promises after the reply leaves the waiting li
     await page.click('#language')
     await page.waitForSelector('html[lang=fr]')
     assert.equal(await page.locator('.brand').getAttribute('href'),'../fr.html#work')
+  }
+})
+
+test('Work Hours: reject ambiguous rates and keep the original shifts across languages',async t=>{
+  for(const width of [320,390,1280]){
+    const page=await scenario(t,'/shifts/#fr',width)
+    const rate=page.locator('#rate')
+    const total=page.locator('#total')
+    await page.waitForSelector('html[lang=fr]')
+    await page.click('#apply')
+    assert.match(await page.innerText('#feedback'),/décimales/)
+    await rate.fill('25.49')
+    await rate.press('Enter')
+    assert.match(await page.innerText('#feedback'),/ne correspond pas/)
+    assert.equal(await total.innerText(),'En attente')
+    await rate.fill('25,50')
+    await rate.press('Enter')
+    assert.match(await total.innerText(),/131,00/)
+    await checkWidth(page)
+    await page.click('#language')
+    await page.waitForSelector('html[lang=en]')
+    assert.equal(await rate.inputValue(),'25,50')
+    assert.equal(await total.innerText(),'$131.00')
+    await rate.fill('25.50')
+    assert.equal(await total.innerText(),'On hold')
+    await page.click('#apply')
+    await page.click('#apply')
+    assert.deepEqual(await page.locator('tbody tr').allInnerTexts(),['Market\t2\t$51.00','Café\t4\t$80.00'])
+    await checkWidth(page)
+    await page.click('#reset')
+    assert.equal(await total.innerText(),'On hold')
+    assert.equal(await rate.inputValue(),'1,000')
+    assert.equal(await page.locator('tbody tr').count(),2)
   }
 })
