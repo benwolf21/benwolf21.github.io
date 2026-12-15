@@ -205,16 +205,25 @@ function showRecovery(t){
   }
 }
 situations.forEach(id=>el('situation').add(new Option(id,id)))
+// Keep progress in this browser history entry. A copied link starts a fresh exercise.
+function remember(url=location.href){
+  history.replaceState({scenario:el('situation').value,attempts},'',url)
+}
 function choose(){
   const url=new URL(location.href)
   if(el('situation').value==='waiting')url.searchParams.delete('case')
   else url.searchParams.set('case',el('situation').value)
-  history.replaceState(null,'',url)
   attempts=0
+  remember(url)
   render()
 }
 el('situation').onchange=choose
-el('recover').onclick=()=>{if(attempts<2){attempts++;render()}}
+el('recover').onclick=()=>{
+  if(attempts===2)return
+  attempts++
+  remember()
+  render()
+}
 el('restart').onclick=()=>{el('situation').value='waiting';choose()}
 
 function render() {
@@ -249,16 +258,23 @@ buttons.forEach((button,i) => { button.onclick = () => { page = i; render() } })
 function readLocation(){
   const preset=new URL(location.href).searchParams.get('case')
   const scenario=situations.includes(preset)?preset:'waiting'
-  if(el('situation').value!==scenario){
-    el('situation').value=scenario
+  const saved=history.state
+  // A new language fragment inherits the current checks. Back and Forward
+  // restore the exact step saved for the destination instead.
+  const restored=saved?.scenario===scenario && [0,1,2].includes(saved.attempts)
+  if(restored){
+    attempts=saved.attempts
+  }else if(el('situation').value!==scenario){
     attempts=0
   }
+  el('situation').value=scenario
+  if(!restored)remember()
   render()
 }
 window.addEventListener('popstate',readLocation)
 window.addEventListener('hashchange',readLocation)
 readLocation()
-if(situations.includes(new URL(location.href).searchParams.get('case'))){
+if(attempts || situations.includes(new URL(location.href).searchParams.get('case'))){
   el('recovery').open=true
   el('recovery').scrollIntoView()
 }
