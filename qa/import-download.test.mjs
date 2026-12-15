@@ -56,3 +56,16 @@ test('spreadsheet conversion never silently repairs a stripped identifier',async
     assert.throws(()=>stagedCSV([bad,'002','003']))
   }
 })
+
+test('a blank ticket account holds all 343 contact assignments',async()=>{
+  const {stagedIDs,inspect}=await import('../imports/reconcile.mjs')
+  assert.equal(stagedIDs.length,7)
+  for(const a of stagedIDs)for(const b of stagedIDs)for(const c of stagedIDs){
+    const ids=[a,b,c]
+    const result=inspect(ids,true)
+    assert.equal(result.decision,'hold')
+    assert.deepEqual(result.rows[0],{account:'  ',contacts:[],state:'blank'})
+    assert.equal(result.output,ids.filter(id=>['002','003'].includes(id)).length)
+    assert.match(reviewCSV(ids,true),/A,  ,North,,0,missing_account/)
+  }
+})

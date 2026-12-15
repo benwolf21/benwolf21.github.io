@@ -1,9 +1,14 @@
-import {stagedIDs,original,inspect,reviewCSV,ticketsCSV,stagedCSV} from './reconcile.mjs'
+import {blank,stagedIDs,original,inspect,reviewCSV,ticketsCSV,stagedCSV} from './reconcile.mjs'
 const en={
   label:'Implementation · Fictional data',title:'Which ticket went missing?',
   intro:'A service team is moving three tickets to a new system. Each ticket should reach one contact. Compare the export with the customer’s confirmed directory, then correct the account numbers.',
   heading:'Import preview',ticket:'Ticket / account',contact:'Recipient',check:'Check',
   edit:'Account for each contact',reference:'The customer confirmed North → 001, East → 002 and West → 003.',
+  spaces:'What if ticket A and North both have two spaces instead of an account number? Try fixing just one file first.',
+  erase:'Try two blank accounts',blank:'No ID',empty:'Blank (2 spaces)',
+  restore:'Restore 001 on ticket A',
+  source:'Ticket A has no account number. Two spaces cannot identify a customer. The approved record confirms 001 for ticket A. Restore it and check North’s number.',
+  noContact:names=>'Missing account number for '+names+'. Choose the confirmed number for each contact, then check the other rows.',
   strip:'Try a spreadsheet error',
   sheet:'Start with the approved list and let a spreadsheet turn 001 into 1. Can you restore the missing match?',
   lost:items=>'No exact account match for '+items+'. A spreadsheet may have removed the zeros. Check the approved list before changing any ID.',
@@ -20,7 +25,7 @@ const en={
   run:'Install Convert Flower from the current GitHub checkout. Run this command in a local terminal from the folder containing both files.',
   prediction:'Expected for these assignments',
   outcomes:'completed (0) means all recipients match. review (1) flags a missing, duplicate or incorrect match. For problem (1), check the file names and column headers.',
-  repeat:'Choose “Restore original file” above to replay the initial error. After any change or reset, replace contacts.csv with a fresh download. The tickets stay the same.',
+  repeat:'Choose “Restore original file” above to replay the initial error. After each change, download both files again. The blank account exercise also changes tickets.csv.',
   guide:'Run the CSV check in Convert Flower ↗',sql:'Check the recipients with SQL ↗'
 }
 const fr={
@@ -28,6 +33,11 @@ const fr={
   intro:'Une équipe transfère trois tickets vers un nouveau système. Chaque ticket doit parvenir à un seul contact. Comparez l’export avec le répertoire validé par le client, puis corrigez les numéros de compte.',
   heading:'Aperçu de l’import',ticket:'Ticket / compte',contact:'Destinataire',check:'Contrôle',
   edit:'Compte de chaque contact',reference:'Le client confirme les affectations suivantes. Nord → 001, Est → 002 et Ouest → 003.',
+  spaces:'Et si le ticket A et le contact Nord avaient chacun deux espaces au lieu d’un numéro de compte ? Essayez de corriger un seul fichier pour commencer.',
+  erase:'Simuler deux comptes vides',blank:'Sans nº',empty:'Vide (2 espaces)',
+  restore:'Rétablir 001 sur le ticket A',
+  source:'Le ticket A n’a pas de numéro de compte. Deux espaces ne permettent pas d’identifier un client. Le client a confirmé le nº 001 pour ce ticket. Rétablissez-le et vérifiez le numéro du Nord.',
+  noContact:names=>'Numéro de compte manquant pour '+names+'. Sélectionnez le numéro confirmé pour chaque contact et vérifiez les autres lignes.',
   strip:'Simuler une erreur de tableur',
   sheet:'Partez de la liste approuvée et laissez le tableur transformer 001 en 1. Pouvez-vous rétablir la correspondance ?',
   lost:items=>'Aucun compte ne correspond exactement à ces données ('+items+'). Le tableur a peut-être supprimé les zéros. Consultez la liste approuvée avant toute correction.',
@@ -44,27 +54,28 @@ const fr={
   run:'Installez Convert Flower à partir du code actuel sur GitHub. Dans un terminal local, exécutez cette commande depuis le dossier des deux fichiers.',
   prediction:'Résultat attendu pour ces affectations',
   outcomes:'completed (0) indique que tous les destinataires sont corrects. review (1) signale une correspondance absente, multiple ou incorrecte. Si vous obtenez problem (1), vérifiez les noms de fichiers et les en-têtes.',
-  repeat:'Pour reproduire l’erreur de départ, choisissez « Rétablir les données initiales » ci-dessus. Après chaque changement ou réinitialisation, remplacez contacts.csv par un nouveau téléchargement. Les tickets restent identiques.',
+  repeat:'Pour reproduire l’erreur de départ, choisissez « Rétablir les données initiales » ci-dessus. Après chaque modification, téléchargez les deux fichiers à nouveau. L’exercice sur les comptes vides modifie aussi tickets.csv.',
   guide:'Vérifier un fichier CSV avec Convert Flower ↗',sql:'Vérifier les destinataires en SQL ↗'
 }
 const el=id=>document.getElementById(id)
-let assignments=[...original]
+let assignments=[...original], missingID=false
 function render(){
   const french=location.hash==='#fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
   document.title=t.title+' · Ben Abrahami'
   document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
-  for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','strip','sheet','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
+  for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','restore','spaces','erase','strip','sheet','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
   function update(){
-    const {rows,decision,output,unmatched}=inspect(assignments)
+    el('restore').hidden=!missingID
+    const {rows,decision,output,unmatched}=inspect(assignments,missingID)
     const body=document.querySelector('tbody')
     body.replaceChildren()
     rows.forEach(({account,contacts,state},i)=>{
       const row=body.insertRow()
       const heading=document.createElement('th')
       heading.scope='row'
-      heading.textContent='ABC'[i]+' / '+account
+      heading.textContent='ABC'[i]+' / '+(account.trim()||'—')
       row.append(heading)
       row.insertCell().textContent=contacts.map(j=>t.names[j]).join(', ')||t.none
       const cell=row.insertCell()
@@ -75,14 +86,17 @@ function render(){
     el('expected').textContent=t.prediction+' · '+(decision==='ready'?'completed (0)':'review (1)')
     el('status').classList.toggle('ok',decision==='ready')
     el('decision').textContent=t[decision][0]
-    el('reason').textContent=unmatched.length
+    const blanks=unmatched.filter(i=>assignments[i]===blank)
+    el('reason').textContent=missingID ? t.source
+      : blanks.length ? t.noContact(blanks.map(i=>t.names[i]).join(', '))
+      : unmatched.length
       ? t.lost(unmatched.map(i=>t.names[i]+' → '+assignments[i]).join(', '))
       : t[decision][1]
   }
   el('checks').replaceChildren(...t.names.map((name,i)=>{
     const label=document.createElement('label'),select=document.createElement('select')
     label.textContent=name
-    stagedIDs.forEach(id=>select.add(new Option(id,id)))
+    stagedIDs.forEach(id=>select.add(new Option(id===blank?t.empty:id,id)))
     select.value=assignments[i]
     select.onchange=()=>{assignments[i]=select.value;update()}
     label.append(select)
@@ -97,14 +111,26 @@ function download(filename,csv){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
-el('save').onclick=()=>download('ticket-review.csv',reviewCSV(assignments))
-el('tickets').onclick=()=>download('tickets.csv',ticketsCSV())
+el('save').onclick=()=>download('ticket-review.csv',reviewCSV(assignments,missingID))
+el('tickets').onclick=()=>download('tickets.csv',ticketsCSV(missingID))
 el('contacts').onclick=()=>download('contacts.csv',stagedCSV(assignments))
+el('erase').onclick=()=>{
+  missingID=true
+  assignments=[blank,'002','003']
+  render()
+  el('decision').focus()
+}
+el('restore').onclick=()=>{
+  missingID=false
+  render()
+  el('decision').focus()
+}
 el('strip').onclick=()=>{
+  missingID=false
   assignments=['1','002','003']
   render()
   el('decision').focus()
 }
-el('reset').onclick=()=>{assignments=[...original];render()}
+el('reset').onclick=()=>{missingID=false;assignments=[...original];render()}
 window.addEventListener('hashchange',render)
 render()

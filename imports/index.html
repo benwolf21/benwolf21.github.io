@@ -20,7 +20,9 @@
 #status b{font-size:1.2rem}
 #decision:focus{outline:2px solid #156353;outline-offset:4px}
 .sheet{margin-top:1.2rem;border-top:1px solid #a3c5b9}
-#sheet{font-size:1rem}
+#sheet,#spaces{font-size:1rem}
+#restore[hidden]{display:none}
+#restore{background:#ffe0a7;color:#18352f}
 #status p{margin-top:.35rem}
 details{margin-top:1.8rem;border-top:1px solid #c5cfc5;padding-top:.75rem}
 summary{font-weight:600;color:#154d45;cursor:pointer;padding:.75rem 0}
@@ -53,6 +55,7 @@ footer a{text-decoration:underline}
 </section>
 <section class="choice" aria-labelledby="edit">
 <h2 id="edit"></h2><p id="reference"></p>
+<button id="restore" type="button" hidden></button>
 <div id="checks"></div>
 <button id="reset" type="button"></button>
 <button id="save" type="button" aria-describedby="hint"></button>
@@ -60,6 +63,10 @@ footer a{text-decoration:underline}
 <div class="sheet">
 <p id="sheet"></p>
 <button id="strip" type="button" aria-describedby="sheet"></button>
+</div>
+<div class="sheet">
+<p id="spaces"></p>
+<button type="button" id="erase" aria-describedby="spaces"></button>
 </div>
 </section>
 </div>
