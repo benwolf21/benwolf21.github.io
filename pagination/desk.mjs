@@ -1,8 +1,16 @@
 import {initial, replay} from './replay.mjs'
 
 const en = {
-  label:'Software QA · Simulated API incident', title:'All three requests succeeded. What went missing?',
-  intro:'Export all five tickets open at the start, two per page. Change which ticket closes after page 1 and compare the live queue with a copy frozen at the start.',
+  label:'Software testing · Fictional example', title:'Why was request #43 left out?',
+  intro:'Imagine you’re handing over five requests for help to the next shift. The app copies two at a time.',
+  story:[
+    ['The app copies #41 and #42.', 'It remembers where to start next. The third spot belongs to #43.'],
+    ['Someone finishes #41.', 'It leaves the list. Everyone moves up one spot. The app still starts at the third spot, so it copies #44 and #45. It skips #43, even though that person still needs help.'],
+    ['The fix keeps the original list.', 'The app makes a copy of the list before it starts. Now #43 stays in the third spot. All five requests reach the next shift.']
+  ],
+  captions:['Copied first','Skipped','All five copied'],
+  experiment:'Try a different example and see the technical details',
+  tutorial:'Each request for help is called a ticket. Choose which ticket leaves the list, then compare the pages. HTTP 200 means the server answered. A page can still leave out a ticket.',
   when:'Close after page 1', none:'No ticket', page:'Page', live:'Live queue', frozen:'Frozen copy',
   first:'Both readers get 41 and 42. The next request skips the first two positions, regardless of which tickets occupy them.',
   stable:'No ticket closes. Both readers skip the same positions and return the same IDs.',
@@ -11,14 +19,22 @@ const en = {
   end:'The live reader gets an empty page. The frozen copy still has ticket 45. Both readers stop when a page has fewer than two tickets.',
   source:'IDs in order', total:'Full export', missing:'Missing', complete:'All five included',
   key:'Crossed out = skipped by offset. Gold = returned on this page. The full export combines all three pages.',
-  handoff:'Original incident · Customer reply and release check',
+  handoff:'What to tell the customer and how to check the fix',
   customer:'Customer reply', reply:'Your export missed ticket 43 when ticket 41 closed. Ticket 43 is still open. Please use the queue for follow-up and hold the export. I’ll compare a fresh export against the starting list before confirming it’s safe to use.',
   engineering:'Release check', acceptance:'Save the starting IDs. Close ticket 41 after the first request. Require exactly 41, 42, 43, 44 and 45 in order, once each. Repeat with no closure. A frozen export records the starting state, so check current status before replying.',
   guide:'Run the HTTP and SQL checks ↗', queue:'Try support triage →'
 }
 const fr = {
-  label:'Assurance qualité · Incident API simulé', title:'Trois requêtes réussies. Que manque-t-il ?',
-  intro:'Exportez les cinq tickets ouverts au départ, deux par page. Choisissez le ticket à fermer après la première page. Comparez la file en temps réel à une copie figée au départ.',
+  label:'Test logiciel · Exemple fictif', title:'Pourquoi la demande nº 43 manque-t-elle ?',
+  intro:'Imaginez que vous passez le relais à l’équipe suivante. Elle doit recevoir cinq demandes d’aide. L’application les copie deux par deux.',
+  story:[
+    ['L’application copie les demandes 41 et 42.', 'Elle reprendra à la troisième place. Pour le moment, c’est la demande 43.'],
+    ['Quelqu’un traite la demande 41.', 'Elle quitte la liste. Toutes les autres remontent d’une place. L’application reprend à la troisième place et copie les demandes 44 et 45. Elle saute la 43 alors que la personne attend encore une réponse.'],
+    ['La solution garde la liste de départ.', 'L’application utilise une copie de la liste initiale. La demande 43 reste en troisième position. L’équipe suivante reçoit les cinq demandes.']
+  ],
+  captions:['Déjà copiées','Oubliée','Toutes copiées'],
+  experiment:'Essayer un autre exemple et voir les détails techniques',
+  tutorial:'Une demande d’aide s’appelle aussi un ticket. Choisissez le ticket qui quitte la liste et comparez les pages. Le code HTTP 200 indique que le serveur a répondu. Il peut quand même manquer un ticket.',
   when:'Fermer après la page 1', none:'Aucun ticket', page:'Page', live:'File en temps réel', frozen:'Copie figée',
   first:'Les deux requêtes renvoient les tickets 41 et 42. La requête suivante saute les deux premières positions, quels que soient les tickets qui les occupent.',
   stable:'Aucun ticket ne se ferme. Les deux méthodes sautent les mêmes positions et renvoient les mêmes identifiants.',
@@ -40,6 +56,25 @@ const node = (tag, text, style) => {
   if (text !== undefined) item.textContent = text
   if (style) item.className = style
   return item
+}
+
+function showStory(t) {
+  const live = replay(41), fixed = replay(41,true)
+  const lists = [initial, live.pages[1].source, fixed.exported]
+  const marked = [live.pages[0].ids, live.missing, fixed.exported]
+  el('story').replaceChildren(...t.story.map(([title,description],i) => {
+    const step = node('li')
+    const copy = node('div')
+    copy.append(node('h2',title),node('p',description))
+    const figure = node('figure')
+    const boxes = node('div',undefined,'boxes')
+    for (const id of lists[i]) {
+      boxes.append(node('span',id,marked[i].includes(id)?'marked':''))
+    }
+    figure.append(boxes,node('figcaption',t.captions[i]+' · '+marked[i].join(', ')))
+    step.append(copy,figure)
+    return step
+  }))
 }
 
 function panel(t, closed, snapshot) {
@@ -64,7 +99,8 @@ function render() {
   document.querySelector('.brand').href = french ? '../fr.html#work' : '../#work'
   el('queue').href = french ? '../queue/#fr' : '../queue/'
   Object.assign(el('language'), french ? {lang:'en', textContent:'English', href:'#en'} : {lang:'fr', textContent:'Français', href:'#fr'})
-  for (const key of ['label','title','intro','when','key','handoff','customer','reply','engineering','acceptance','guide','queue']) el(key).textContent = t[key]
+  showStory(t)
+  for (const key of ['label','title','intro','experiment','tutorial','when','key','handoff','customer','reply','engineering','acceptance','guide','queue']) el(key).textContent = t[key]
   el('close').lastElementChild.textContent = t.none
   el('pages').setAttribute('aria-label', t.page)
   buttons.forEach((button,i) => {
