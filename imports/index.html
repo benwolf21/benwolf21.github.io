@@ -18,6 +18,9 @@
 #status{border-left:4px solid #a64c24;padding-left:1rem}
 #status.ok{border-color:#156353}
 #status b{font-size:1.2rem}
+#decision:focus{outline:2px solid #156353;outline-offset:4px}
+.sheet{margin-top:1.2rem;border-top:1px solid #a3c5b9}
+#sheet{font-size:1rem}
 #status p{margin-top:.35rem}
 details{margin-top:1.8rem;border-top:1px solid #c5cfc5;padding-top:.75rem}
 summary{font-weight:600;color:#154d45;cursor:pointer;padding:.75rem 0}
@@ -46,7 +49,7 @@ footer a{text-decoration:underline}
 <thead><tr><th id="ticket" scope="col"></th><th id="contact" scope="col"></th><th id="check" scope="col"></th></tr></thead>
 <tbody></tbody>
 </table>
-<div role="status" aria-atomic="true" id="status"><b id="decision"></b><p id="reason"></p></div>
+<div role="status" aria-atomic="true" id="status"><b id="decision" tabindex="-1"></b><p id="reason"></p></div>
 </section>
 <section class="choice" aria-labelledby="edit">
 <h2 id="edit"></h2><p id="reference"></p>
@@ -54,6 +57,10 @@ footer a{text-decoration:underline}
 <button id="reset" type="button"></button>
 <button id="save" type="button" aria-describedby="hint"></button>
 <p id="hint"></p>
+<div class="sheet">
+<p id="sheet"></p>
+<button id="strip" type="button" aria-describedby="sheet"></button>
+</div>
 </section>
 </div>
 <details>
