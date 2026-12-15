@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 6%;max-width:1230px;font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#232427;background:white}
+header,footer,nav,figcaption{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+header,footer{padding:1.6rem 0}
+header{border-bottom:1px solid #ddd}
+a,summary{color:#194aa6;text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover,summary:hover{color:#903514}
+:focus-visible{outline:3px solid #165dca;outline-offset:4px}
+nav a,.name{color:inherit;text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav,footer{font-size:.95rem}
+.name{font-weight:700;letter-spacing:-.04em;font-size:1.25rem}
+#about{padding:clamp(2rem,5vw,4rem) 0;font-size:clamp(1.12rem,1.7vw,1.35rem)}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.09;letter-spacing:-.045em;margin:0 0 .95rem;text-wrap:balance}
+h1{font-size:clamp(2.75rem,6vw,4.8rem)}
+h2{font-size:clamp(2rem,3.3vw,2.75rem)}
+p{max-width:58ch;margin:0 0 .9rem}
+#about a{font-size:1.05rem}
+#tour,.pair,.examples{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.5rem,4vw,3.75rem)}
+#tour{grid-template-columns:4fr 6fr;align-items:center;border-top:1px solid #ddd;padding:3rem 0}
+#tour>*{min-width:0}
+figure{margin:0}
+video,img{display:block;width:100%;border-radius:10px}
+video{aspect-ratio:16/9;background:#103336}
+figcaption{font-size:.83rem;color:#525456;gap:.4rem;margin-top:.5rem}
+.pair img{aspect-ratio:1.62;object-fit:contain;margin-bottom:1.4rem}
+.pair section{display:flex;flex-direction:column;align-items:start}
+.pair a{margin-top:auto}
+details{margin-top:3rem;padding:1.3rem 0;border-block:1px solid #ddd}
+summary{cursor:pointer;font-weight:600}
+details p{margin:1rem 0}
+.examples{gap:.6rem 1rem}
+@media(max-width:760px){
+  #tour,.pair,.examples{grid-template-columns:1fr}
+  #tour{padding:2rem 0}
+  .pair{gap:2rem}
+  header,footer{gap:.7rem;padding:1.1rem 0}
+  nav{gap:1rem}
+  .pair img{margin-bottom:1rem}
+  details{margin-top:2rem}
+}
+.examples{padding:0;list-style:none}
