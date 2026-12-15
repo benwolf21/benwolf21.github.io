@@ -113,6 +113,36 @@ test('all 27 contact assignments separate missing matches from incorrect ownersh
   }
   assert.deepEqual(decisions,{hold:21,review:5,ready:1})
   const html=read('imports/index.html')
-  assert.ok(html.includes('/retries.md#when-the-totals-match'))
+  assert.ok(html.includes('/sql/recipient-review.sql'))
   assert.ok(html.includes('/convert-flower/blob/main/docs/reconcile.md'))
+})
+
+test('ticket review keeps one row per source ticket and distinguishes swaps from duplicates',async()=>{
+  const {accounts,reviewCSV,original}=await import('../imports/reconcile.mjs')
+  const rows=values=>reviewCSV(values).trimEnd().split('\r\n').slice(1)
+  assert.deepEqual(rows(original),[
+    'A,001,North,North,1,matched',
+    'B,002,East,East|West,2,multiple',
+    'C,003,West,,0,missing'
+  ])
+  assert.deepEqual(rows(['001','003','002']).slice(1),[
+    'B,002,East,West,1,wrong_recipient',
+    'C,003,West,East,1,wrong_recipient'
+  ])
+  for(const a of accounts)for(const b of accounts)for(const c of accounts){
+    const mapping=[a,b,c]
+    const records=rows(mapping)
+    assert.equal(records.length,3)
+    records.forEach((record,index)=>{
+      const [ticket,id,expected,actual,n,reason]=record.split(',')
+      assert.equal(ticket,'ABC'[index])
+      assert.equal(id,accounts[index])
+      const contacts=['North','East','West'].filter((_,i)=>mapping[i]===id)
+      assert.equal(expected,['North','East','West'][index])
+      assert.equal(actual,contacts.join('|'))
+      assert.equal(Number(n),contacts.length)
+      assert.equal(reason,!contacts.length?'missing':contacts.length>1?'multiple':
+        expected===actual?'matched':'wrong_recipient')
+    })
+  }
 })

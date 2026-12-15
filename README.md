@@ -14,7 +14,11 @@ The [Playwright checks](qa/browser.mjs) start with a supervised shift recommenda
 | --- | --- |
 | [Support desk](https://benwolf21.github.io/counter/#en-4) | At 375 px, try a wrong answer, correct it with the keyboard, switch languages, download the case notes and navigate back. |
 | [Shift review](https://benwolf21.github.io/pilot/#en-3) | At 1280 px, compare the two downloads before and after a failed recovery. |
-| [Contact import](https://benwolf21.github.io/imports/#fr) | At 320 px, distinguish missing contacts from swapped assignments, correct them and reset. |
+| [Contact import](https://benwolf21.github.io/imports/#fr) | At 320 px, compare the CSV before and after a swap, switch languages, correct the assignments and reset. |
+
+The [import review](https://benwolf21.github.io/imports/) keeps one row per original ticket in the download. A blank recipient with `export_rows=0` flags a missing destination. Names separated by `|` indicate multiple recipients. A single match can still be wrong. Compare the `ticket`, `export_rows` and `finding` columns with the [SQL exercise](https://github.com/benwolf21/technical-support-portfolio/blob/main/implementation/ticket-import.md). Switching languages preserves the contact IDs so the exports can be compared directly.
+
+To check all 81 ticket findings, place a checkout of [technical-support-portfolio](https://github.com/benwolf21/technical-support-portfolio) beside this repository. Run `python3 qa/import_parity.py` here with Node.js 22 or newer. The check compares the 27 possible exports against the recipient query in an in-memory SQLite database.
 
 From the repository root, run the logic and content checks with Node.js 22 or newer.
 
