@@ -611,3 +611,39 @@ test('Payment: unfinished and unknown actions cannot create a completed comparis
     assert.deepEqual(await page.locator('.pair b').allTextContents(),['$6','$6'])
   }
 })
+
+test('Import: direct links reproduce the résumé and rehearsal examples in either language',async t=>{
+  for(const lang of ['en','fr'])for(const exercise of ['blank','swap']){
+    const page=await scenario(t,'/imports/?case='+exercise+'#'+lang,320)
+    const fields=page.locator('#checks select')
+    const ids=()=>fields.evaluateAll(list=>list.map(s=>s.value))
+    const blank=exercise==='blank'
+    const initial=blank?['  ','002','003']:['001','003','002']
+    assert.deepEqual(await ids(),initial)
+    assert.equal(await page.isVisible('#restore'),blank)
+    const report=()=>download(page,'ticket-review.csv')
+    const first=await report()
+    if(blank){
+      assert.match(first,/A,  ,North,,0,missing_account/)
+      await page.click('#restore')
+      assert.match(await report(),/A,001,North,,0,missing/)
+    }else{
+      assert.match(first,/B,002,East,West,1,wrong_recipient/)
+      assert.match(first,/C,003,West,East,1,wrong_recipient/)
+      await fields.nth(1).selectOption('002')
+    }
+    const partial=await report()
+    await page.click('#language')
+    await page.waitForSelector('html[lang='+(lang==='en'?'fr':'en')+']')
+    assert.equal(await report(),partial)
+    await fields.nth(blank?0:2).selectOption(blank?'001':'003')
+    assert.equal(((await report()).match(/,matched/g)||[]).length,3)
+    await page.click('#reset')
+    assert.deepEqual(await ids(),initial)
+    assert.equal(await report(),first)
+    await page.click('#strip')
+    await page.reload()
+    assert.deepEqual(await ids(),initial)
+    await checkWidth(page)
+  }
+})
