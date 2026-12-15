@@ -52,3 +52,9 @@ footer a{text-decoration:underline}
 #choices button{flex:1 1 12rem}
 #response:not(:empty){padding:.9rem;background:#e3eee7;color:#123d37;border-radius:10px}
 #response:empty{margin:0}
+@media(max-width:420px){
+  h1{font-size:clamp(2rem,10.5vw,2.5rem);overflow-wrap:anywhere}
+  tr>:first-child{width:26%}
+  tr>:last-child{width:40%}
+  th,td{overflow-wrap:anywhere}
+}

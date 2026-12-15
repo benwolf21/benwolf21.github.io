@@ -72,6 +72,19 @@ test('team evidence, keyboard simulation and bilingual handoff stay consistent',
     await page.waitForSelector('html[lang=fr]')
     assert.match(await page.locator('.result').innerText(),/3 \/ 4 · Objectif atteint/)
     await fit()
+    if(width===320){
+      const spacing = await page.addStyleTag({content:'*{letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.5!important}'})
+      for(const lang of ['fr','en']){
+        if(lang==='en') await page.locator('#language').press('Enter')
+        await page.waitForSelector('html[lang='+lang+']')
+        const overflow = await page.locator('h1,th,td').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent))
+        assert.deepEqual(overflow,[])
+        await fit()
+      }
+      await spacing.evaluate(style=>style.remove())
+      await page.locator('#language').press('Enter')
+      await page.waitForSelector('html[lang=fr]')
+    }
     const pending = page.waitForEvent('download')
     await page.locator('#download').press('Enter')
     const download = await pending
