@@ -170,3 +170,9 @@ test('the queue follows the SQL handoff without leaking the next minute',async()
     assert.deepEqual(snapshot(now),initial)
   }
 })
+
+test('the queue warns at 15 minutes without masking a due or overdue ticket',async()=>{
+  const {replyState}=await import('../queue/review.mjs')
+  assert.deepEqual([null,-1,0,1,15,16].map(replyState),
+    ['answered','overdue','due_now','due_soon','due_soon','waiting'])
+})

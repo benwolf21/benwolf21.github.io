@@ -9,7 +9,8 @@ const en={
   guide:'Read the customer replies ↗', sql:'Inspect the SQL ↗', support:'Another case in English and French ↗',
   customer:'Customer message',automatic:'Automatic receipt',internal:'Internal note',reply:'Agent replied',simulated:'Simulated reply',
   summary:(n,id)=>n?n+' waiting · '+id+' first':'No replies pending',
-  status:n=>n===null?'Answered':n<0?-n+' min overdue':n===0?'Due now':n+' min left',
+  status:{answered:()=>'Answered',overdue:n=>-n+' min overdue',due_now:()=>'Due now',
+    due_soon:n=>'Due soon · '+n+' min left',waiting:n=>n+' min left'},
   wait:(time,n)=>'Waiting since '+time+' UTC. '+n+' minutes have passed without a public reply.',
   done:'The reply covers the last customer message. Check for a new message before following up.',
   tie:'Both events occurred in the same second. Their sequence determines who replied last.'
@@ -23,7 +24,8 @@ const fr={
   guide:'Lire les réponses aux clients ↗',sql:'Consulter la requête SQL ↗',support:'Autre cas en français et en anglais ↗',
   customer:'Message du client',automatic:'Accusé de réception automatique',internal:'Note interne',reply:'Réponse de l’équipe',simulated:'Réponse simulée',
   summary:(n,id)=>n?n+' en attente · '+id+' en premier':'Aucune réponse en attente',
-  status:n=>n===null?'Répondu':n<0?-n+' min de retard':n===0?'Échéance immédiate':n+' min restantes',
+  status:{answered:()=>'Répondu',overdue:n=>-n+' min de retard',due_now:()=>'Échéance immédiate',
+    due_soon:n=>'Échéance proche · '+n+' min',waiting:n=>n+' min restantes'},
   wait:(time,n)=>'En attente depuis '+time+' UTC. Le client attend une réponse depuis '+n+' minutes.',
   done:'L’équipe a répondu au dernier message. Vérifiez si le client a écrit à nouveau avant de le relancer.',
   tie:'Les deux événements ont eu lieu à la même seconde. Leur ordre indique qui a répondu en dernier.'
@@ -48,7 +50,7 @@ function render(){
     button.setAttribute('aria-pressed',String(row.id===selected))
     button.setAttribute('aria-controls','events')
     const status=document.createElement('span')
-    status.textContent=t.status(row.left)
+    status.textContent=t.status[row.state](row.left)
     button.append(row.id,status)
     button.onclick=()=>{
       selected=row.id
@@ -60,7 +62,7 @@ function render(){
     return button
   }))
   const current=rows.find(r=>r.id===selected)
-  el('selected').textContent=selected+' · '+t.status(current.left)
+  el('selected').textContent=selected+' · '+t.status[current.state](current.left)
   el('events').replaceChildren(...current.events.map(event=>{
     const li=document.createElement('li'),time=document.createElement('time')
     time.textContent=clock(event.time)
