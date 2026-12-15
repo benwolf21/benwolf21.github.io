@@ -329,7 +329,7 @@ test('Queue: the next shift keeps promises after the reply leaves the waiting li
     assert.match(await read('en'),/T-43/)
     await page.click('#language')
     await page.waitForSelector('html[lang=fr]')
-    assert.equal(await page.locator('.brand').getAttribute('href'),'../fr.html#work')
+    assert.equal(await page.locator('.brand').getAttribute('href'),'../fr.html#examples')
   }
 })
 

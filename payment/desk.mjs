@@ -64,7 +64,7 @@ function render(lang){
   const french=lang==='fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
   document.title=t.heading+' · Bakery Orders'
-  document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
+  document.querySelector('.brand').href=french?'../fr.html#examples':'../#examples'
   Object.assign(get('language'),french?{lang:'en',href:fragment('en'),textContent:'English'}:{lang:'fr',href:fragment('fr'),textContent:'Français'})
   for(const id of ['label','heading','intro','picker','counter','reply','scope','replay','save','hint','case','fix','proof'])get(id).textContent=t[id]
   const sample=cases.filter(row=>row.lang===menu.value)

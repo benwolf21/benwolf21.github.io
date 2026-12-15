@@ -41,7 +41,7 @@ function render(){
   const french=location.hash==='#fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
   document.title=t.title+' · Ben Abrahami'
-  document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
+  document.querySelector('.brand').href=french?'../fr.html#examples':'../#examples'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
   for(const key of ['label','title','intro','when','back','reset','note','guide','sql','support'])el(key).textContent=t[key]
   const now=Number(el('time').value)
