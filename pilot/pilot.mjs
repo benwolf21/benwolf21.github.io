@@ -25,9 +25,13 @@ const en={
   supervised:'Recommend one more supervised shift for approval. Keep the paper register and stop on any loss, duplicate, routing error or failed recovery.',
   label:'Customer success  /  Fictional training exercise',
   heading:'Is the bakery ready to switch?',
-  intro:'The team updates a message on a cake order. Compare the kitchen’s read-back with the paper register. Choose a next step for each trial and take away a note for the shift lead.',
-  evidence:'Median time to a correct read-back',question:'What would you recommend?',
-  note:'Medians include successful attempts with help. A missing revision counts as a failure and has no completion time. Each trial uses the same paper baseline.',
+  intro:'A customer changes the name on a birthday cake. Can the baker find the new name? Staff try it on paper and in the app. Decide what to tell the shift lead.',
+  evidence:'Who found the new name without help?',
+  count:'Succeeded both ways without help',timingTitle:'Median times for successful attempts',
+  few:'Too few people succeeded both ways to compare speed.',
+  tie:'The median time difference was zero.',
+  faster:'less time with the app',slower:'more time with the app',change:'Median change for these people',question:'What would you recommend?',
+  note:'The two overall times include successes with help. For the individual comparison, we take each person’s app time minus their paper time and use the middle difference. With two differences we average them. A missing revision counts as a failure and has no completion time. Each trial uses the same paper baseline.',
   message:'Note to the shift lead',save:'Download handoff (.txt)',next:'Next trial →',again:'Start over',
   guide:'Read the pilot plan ↗',data:'First trial data (.csv) ↗',support:'Try the support desk →',
   round:'Trial',person:'Person',paper:'Paper',app:'App',both:'People who tried both methods',
@@ -35,7 +39,7 @@ const en={
   options:['Pause and investigate a failure','Run more practice with the same people','Ask the shift lead to review expansion'],
   retry:'Look again.',correct:'Good call.',
   reasons:[
-    'The faster median leaves out P03’s missing revision. P02 needed help finding the queue.',
+    'P03 never saw the new name. P02 found it with help. Only P01 found it both ways without help.',
     'Each method has three results, but only P01 and P02 tried both. P04 replaced P03 in the app trial.',
     'All three people used both methods independently. This small trial still needs a shift lead’s review.'
   ],
@@ -64,9 +68,13 @@ const fr={
   supervised:'Proposez un service supplémentaire sous supervision, avec l’accord du responsable. Gardez le registre papier. Arrêtez au premier oubli, doublon, problème de transmission ou échec de restauration.',
   label:'Accompagnement client  /  Exercice fictif',
   heading:'Peut-on changer de méthode ?',
-  intro:'L’équipe modifie le message à inscrire sur un gâteau. Comparez les résultats de la relecture en cuisine pour les deux méthodes. Choisissez la suite de chaque essai et préparez une note pour le responsable.',
-  evidence:'Délai médian avant une relecture correcte',question:'Que recommandez-vous ?',
-  note:'La médiane inclut les réussites avec aide. Une modification manquante compte comme un échec sans durée. Les résultats sur papier servent de référence pour les trois essais.',
+  intro:'Un client change le prénom à écrire sur un gâteau. Le pâtissier retrouve-t-il le nouveau prénom ? L’équipe fait un essai sur papier et dans l’appli. Que dire au responsable ?',
+  evidence:'Qui a trouvé le nouveau prénom sans aide ?',
+  count:'Réussite sans aide avec les deux méthodes',timingTitle:'Durées médianes des essais réussis',
+  few:'Trop peu de personnes ont réussi avec les deux méthodes pour comparer les durées.',
+  tie:'L’écart médian est nul.',
+  faster:'de moins avec l’appli',slower:'de plus avec l’appli',change:'Écart médian pour ces personnes',question:'Que recommandez-vous ?',
+  note:'Ces deux durées incluent les réussites avec aide. Pour comparer les résultats individuels, on soustrait le temps sur papier du temps dans l’appli pour chaque personne et on prend l’écart médian. Avec deux écarts, on prend leur moyenne. Une modification manquante compte comme un échec sans durée. Les résultats sur papier servent de référence pour les trois essais.',
   message:'Note au responsable',save:'Télécharger la note (.txt)',next:'Essai suivant →',again:'Recommencer',
   guide:'Lire le guide ↗',data:'Données du premier essai (.csv) ↗',support:'Passer au service client →',
   round:'Essai',person:'Code',paper:'Papier',app:'Appli',both:'Personnes ayant testé les deux méthodes',
@@ -74,7 +82,7 @@ const fr={
   options:['Suspendre l’essai et examiner un échec','Refaire un exercice avec les mêmes personnes','Proposer une extension sous supervision'],
   retry:'Regardez de plus près.',correct:'Bonne décision.',
   reasons:[
-    'La médiane plus rapide exclut la modification perdue de P03. P02 a eu besoin d’aide pour trouver la file.',
+    'P03 n’a jamais vu le nouveau prénom. P02 a eu besoin d’aide. Seul P01 l’a trouvé sans aide avec les deux méthodes.',
     'Chaque méthode compte trois résultats, mais seuls P01 et P02 ont testé les deux. P04 a remplacé P03 dans l’appli.',
     'Les trois personnes ont réussi sans aide avec les deux méthodes. Ce petit essai doit encore être validé par le responsable.'
   ],
@@ -113,6 +121,13 @@ function render(){
     if(i===index) link.setAttribute('aria-current','step')
     return link
   }))
+  const {people,delta}=stats.comparison
+  const count=t.count+' · '+people.length+'/'+stats.total+(people.length?' ('+people.join(', ')+')':'')
+  const finding=delta===null?t.few:delta===0?t.tie:
+    t.change+' · '+seconds(Math.abs(delta))+' '+(delta<0?t.faster:t.slower)+'.'
+  el('count').textContent=count
+  el('finding').textContent=finding
+  el('timingTitle').textContent=t.timingTitle
   el('metrics').replaceChildren(...['paper','app'].map(key=>{
     const m=stats[key], card=node('div')
     card.append(node('strong',t[key]),node('b',seconds(m.median)),
@@ -179,7 +194,9 @@ function render(){
   }
   el('save').onclick=()=>{
     const [action,...details]=handoff(stats,results,t,seconds)
-    const lines=[t.label,title,action,t.reasons[i],...details,el('guide').href]
+    const rows=[el('columns'),el('attempts')].flatMap(section=>
+      Array.from(section.rows,row=>Array.from(row.cells,cell=>cell.textContent).join(' | ')))
+    const lines=[t.label,title,action,t.reasons[i],...details,t.evidence,count,finding,rows.join('\n'),el('guide').href]
     const file=node('a')
     file.href=URL.createObjectURL(new Blob([lines.join('\n\n')+'\n'],{type:'text/plain;charset=utf-8'}))
     file.download='bakery-'+lang+'-'+num+'.txt'

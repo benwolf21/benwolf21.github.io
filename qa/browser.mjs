@@ -259,3 +259,34 @@ test('Queue: the 15-minute warning follows the selected ticket and clears on rep
   assert.match(await heading(),/Répondu/)
   assert.doesNotMatch(await page.locator('#tickets').innerText(),/Échéance proche/)
 })
+
+test('Pilot: compare independent results and save the same evidence in both languages',async t=>{
+  for(const width of [320,1280]){
+    const page=await scenario(t,'/pilot/#en-1',width)
+    for(const [i,expected] of ['1/3 (P01)','2/4 (P01, P02)','3/3 (P01, P02, P03)'].entries()){
+      const n=i+1
+      await page.click('#rounds a[href="#en-'+n+'"]')
+      await page.waitForSelector('#rounds a[aria-current][href="#en-'+n+'"]')
+      await page.locator('#options button').nth(i).press('Enter')
+      for(const lang of ['en','fr']){
+        if(lang==='fr')await page.click('#language')
+        await page.waitForSelector('html[lang="'+lang+'"]')
+        assert.ok((await page.innerText('#count')).includes(expected))
+        const finding=await page.innerText('#finding')
+        assert.match(finding,[/Too few|Trop peu/,/16 s/,/13 s/][i])
+        const report=await download(page,'bakery-'+lang+'-'+n+'.txt')
+        for(const id of ['count','finding','reply'])assert.ok(report.includes(await page.innerText('#'+id)),id)
+        for(const row of await page.locator('#attempts tr').all()){
+          assert.ok(report.includes((await row.locator('th,td').allTextContents()).join(' | ')))
+        }
+        assert.doesNotMatch(report,/undefined|NaN/)
+        await page.locator('#timingTitle').press('Enter')
+        assert.equal(await page.isVisible('#metrics'),true)
+        await checkWidth(page)
+        await page.locator('#timingTitle').press('Enter')
+      }
+      await page.click('#language')
+      await page.waitForSelector('html[lang="en"]')
+    }
+  }
+})

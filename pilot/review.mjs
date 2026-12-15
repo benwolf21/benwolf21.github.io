@@ -7,13 +7,36 @@ export const rounds = [
   [attempt(1,25),attempt(2,24),attempt(3,29)]
 ].map(app=>({paper,app}))
 
+function median(values){
+  const times=[...values].sort((a,b)=>a-b)
+  const n=times.length
+  return n ? (times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2 : null
+}
+
+// The exercise records whole seconds. Compare each person with themselves,
+// giving everyone one vote even if they practiced a step several times.
+function independentTimes(rows){
+  const times=new Map()
+  for(const {id,seconds,help} of rows){
+    if(help||seconds===null)continue
+    if(!times.has(id))times.set(id,[])
+    times.get(id).push(seconds)
+  }
+  return times
+}
+
+function compare(round){
+  const paper=independentTimes(round.paper),app=independentTimes(round.app)
+  const people=[...paper.keys()].filter(id=>app.has(id))
+  const changes=people.map(id=>median(app.get(id))-median(paper.get(id)))
+  return {people,delta:people.length<2?null:median(changes)}
+}
+
 export function summarize(rows) {
   const passed=rows.filter(row=>row.seconds!==null)
-  const times=passed.map(row=>row.seconds).sort((a,b)=>a-b)
-  const n=times.length
   return {
-    median:n ? (times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2 : null,
-    passed:n, independent:passed.filter(row=>!row.help).length,
+    median:median(passed.map(row=>row.seconds)),
+    passed:passed.length, independent:passed.filter(row=>!row.help).length,
     total:rows.length, people:new Set(rows.map(row=>row.id))
   }
 }
@@ -25,7 +48,7 @@ export function review(round) {
   const failed=[app,paper].some(group=>group.passed<group.total)
   const repeat=!people.size || paired!==people.size ||
     [app,paper].some(group=>group.independent<group.total)
-  return {app,paper,paired,total:people.size,decision:failed?'pause':repeat?'repeat':'review'}
+  return {app,paper,paired,comparison:compare(round),total:people.size,decision:failed?'pause':repeat?'repeat':'review'}
 }
 
 // Simulated checks for a supervised shift. A failed check overrides unknowns.
@@ -60,6 +83,6 @@ export function handoff(stats,results,t,seconds){
     return t[key]+' · '+seconds(m.median)+' · '+m.passed+'/'+m.total+' '+t.passed+
       ' · '+m.independent+'/'+m.total+' '+t.independent
   })
-  lines.push(t.evidence+'\n'+summary.join('\n'),t.both+' · '+stats.paired+'/'+stats.total,t.note)
+  lines.push(t.timingTitle+'\n'+summary.join('\n'),t.both+' · '+stats.paired+'/'+stats.total,t.note)
   return lines
 }
