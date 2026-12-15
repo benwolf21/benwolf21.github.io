@@ -1,3 +1,4 @@
+import {english,french as frenchMessages} from './messages.mjs'
 import {snapshot,clock} from './review.mjs'
 
 const en={
@@ -61,6 +62,33 @@ function render(){
     }
     return button
   }))
+  const copy=french?frenchMessages:english
+  const [customer,draft]=copy.cases[selected]
+  el('customerLabel').textContent=copy.customer
+  el('customer').textContent=customer
+  el('draftLabel').textContent=handled.has(selected)?copy.sent:copy.draft
+  el('draft').textContent=draft||''
+  el('response').hidden=!pending.some(row=>row.id===selected)&&!handled.has(selected)
+  const replies=rows.filter(row=>handled.has(row.id))
+  for(const key of ['follow','save','none'])el(key).textContent=copy[key]
+  el('none').hidden=replies.length>0
+  const tasks=replies.map(({id})=>id+' · '+copy.cases[id][2])
+  el('tasks').replaceChildren(...tasks.map(task=>{
+    const li=document.createElement('li')
+    li.textContent=task
+    return li
+  }))
+  el('save').onclick=()=>{
+    const lines=[t.label,clock(now)+' UTC',el('summary').textContent]
+    for(const row of pending)lines.push(row.id+' · '+t.status[row.state](row.left)+' · '+copy.cases[row.id][0])
+    lines.push('',copy.follow,...(tasks.length?tasks:[copy.none]))
+    for(const {id} of replies)lines.push('',id+' · '+copy.sent,copy.cases[id][1])
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}))
+    link.download='queue-'+document.documentElement.lang+'.txt'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
   const current=rows.find(r=>r.id===selected)
   el('selected').textContent=selected+' · '+t.status[current.state](current.left)
   el('events').replaceChildren(...current.events.map(event=>{

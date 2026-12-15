@@ -23,3 +23,9 @@ footer a{text-decoration:underline}
 .detail .actions{flex-wrap:wrap;gap:.7rem}
 .detail :focus-visible{outline:3px solid #ffdb9d;outline-offset:3px}
 .detail button{scroll-margin-block:10px}
+.detail h3{margin:1.25rem 0 .4rem;font:600 1rem/1.4 system-ui}
+.detail #customer,.detail #draft{margin:.3rem 0 1rem;color:white}
+#response{border-top:1px solid #ffffff38}
+#commitments{margin-top:1.5rem;padding:clamp(1rem,3vw,2rem);border:1px solid #c5cfc5;border-radius:16px;background:#fffdf8}
+#commitments li{margin:.6rem 0;max-width:70ch}
+#commitments button{font-weight:600}

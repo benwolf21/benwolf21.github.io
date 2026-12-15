@@ -290,3 +290,45 @@ test('Pilot: compare independent results and save the same evidence in both lang
     }
   }
 })
+
+test('Queue: the next shift keeps promises after the reply leaves the waiting list',async t=>{
+  for(const width of [320,1280]){
+    const page=await scenario(t,'/queue/#fr',width)
+    const read=lang=>download(page,'queue-'+lang+'.txt')
+    const select=id=>page.getByRole('button',{name:new RegExp(id)}).click()
+    await page.waitForSelector('html[lang=fr]')
+    assert.match(await page.innerText('#customer'),/export/)
+    assert.doesNotMatch(await read('fr'),/10:15/)
+    await page.click('#simulate')
+    await select('T-42')
+    assert.match(await page.innerText('#commitments'),/T-41.*10:15/)
+    assert.match(await read('fr'),/T-41.*10:15/)
+    await page.click('#language')
+    await page.waitForSelector('html[lang=en]')
+    assert.match(await read('en'),/T-41.*10:15/)
+    for(const id of ['T-42','T-43','T-45']){
+      await select(id)
+      const reply=await page.innerText('#draft')
+      await page.click('#simulate')
+      assert.ok((await read('en')).includes(reply))
+    }
+    assert.equal(await page.innerText('#summary'),'No replies pending')
+    assert.equal(await page.locator('#commitments li').count(),4)
+    await checkWidth(page)
+    await select('T-41')
+    await page.click('#simulate')
+    assert.doesNotMatch(await read('en'),/10:15/)
+    await page.selectOption('#time','601')
+    await select('T-43')
+    assert.ok(await page.isHidden('#response'))
+    assert.equal(await page.locator('#commitments li').count(),0)
+    const report=await read('en')
+    assert.doesNotMatch(report,/T-43|T-44|10:15/)
+    assert.match(report,/10:01 UTC/)
+    await page.click('#reset')
+    assert.match(await read('en'),/T-43/)
+    await page.click('#language')
+    await page.waitForSelector('html[lang=fr]')
+    assert.equal(await page.locator('.brand').getAttribute('href'),'../fr.html#work')
+  }
+})
