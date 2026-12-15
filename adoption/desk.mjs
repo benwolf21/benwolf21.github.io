@@ -2,7 +2,7 @@ import {teams,review,followUp} from './review.mjs'
 
 const en = {
   label:'Customer success · Fictional support desk', title:'More handoffs. Fewer people using the tool.',
-  intro:'Eight agents share a support desk. Each ticket handoff passes a case to a teammate. Compare two weeks, then pick a team to see who needs a check-in.',
+  intro:'Eight agents share a support desk. Each ticket handoff passes a case to a teammate. Compare two weeks, then practice a check-in below the table. Choose South to hear from a new user.',
   controls:'Review scope', All:'All seats', North:'North', South:'South',
   totals:'Handoffs', active:'Active seats', retained:'Retained', new:'Newly active', lapsed:'Lapsed', inactive:'Inactive',
   finding:{
@@ -26,7 +26,7 @@ const en = {
 }
 const fr = {
   label:'Réussite client · Service d’assistance fictif', title:'Plus de transferts, moins d’utilisateurs.',
-  intro:'Huit agents se partagent les demandes d’assistance. Chaque transfert confie un ticket à un collègue. Comparez les deux semaines, puis choisissez une équipe pour préparer le suivi.',
+  intro:'Huit agents se partagent les demandes d’assistance. Chaque transfert confie un ticket à un collègue. Comparez les deux semaines, puis simulez un entretien sous le tableau. Choisissez le Sud pour découvrir les débuts de S3.',
   controls:'Périmètre', All:'Ensemble', North:'Nord', South:'Sud',
   totals:'Transferts', active:'Comptes actifs', retained:'Toujours actifs', new:'Nouveaux actifs', lapsed:'Activité interrompue', inactive:'Inactif',
   finding:{
@@ -55,6 +55,78 @@ const node = (tag,content) => {
   if (content !== undefined) item.textContent = content
   return item
 }
+// The conversations are hypothetical. Keep them out of the two-week evidence and download.
+const conversations = {
+  en:{
+    title:'Practice a check-in', prompt:'Choose a possible reply', action:'What would you do next?',
+    North:'N2 recorded no transfers in week 2. You ask about their last shift that week.',
+    South:'S3 started transferring cases in week 2. You ask how the first transfer went.',
+    choices:{schedule:'Check the next shift',access:'Check permissions',coach:'Practice together',share:'Share the example'},
+    scenarios:{
+      North:[
+        ['access','Missing button','I had a ticket ready, but the transfer button was gone.','Ask the administrator to check N2’s role today. Have N2 transfer a test ticket and confirm it arrives before closing the issue.'],
+        ['schedule','No cases','I was covering the front desk. There were no tickets to pass on.','Ask the lead when N2 will next handle tickets. Review that shift before drawing conclusions about adoption.'],
+        ['coach','Unclear steps','I could see the button, but I was unsure who would get the ticket.','Walk through the recipient list with N2. Then have them send a test ticket independently and verify who received it.']
+      ],
+      South:[
+        ['coach','Needed help','My lead talked me through every step. I still need help picking the right team.','Practice routing one sample together. Ask S3 to route a second one alone and check the destination. Activity alone cannot prove independence.'],
+        ['share','Useful checklist','I followed a short checklist on my own and the other team confirmed receipt.','Ask S3 for permission to share the checklist. Have a teammate try it on a sample ticket and verify delivery before recommending it more widely.']
+      ]
+    },
+    retry:{schedule:'A shift date tells you when someone worked. Look for what happened during the transfer.',access:'Has the agent described a missing control or a permission problem?',coach:'What step did the agent say they found confusing?',share:'Did the agent describe a method that worked independently?'},
+    again:'Try another response.',correct:'Good next step.'
+  },
+  fr:{
+    title:'Simuler un entretien',prompt:'Choisissez une réponse possible',action:'Que faites-vous ensuite ?',
+    North:'N2 n’a effectué aucun transfert en deuxième semaine. Vous lui demandez comment s’est passé son dernier service de la semaine.',
+    South:'S3 a commencé à transférer des tickets en deuxième semaine. Vous lui demandez comment s’est passé le premier transfert.',
+    choices:{schedule:'Vérifier le planning',access:'Vérifier les droits',coach:'S’exercer ensemble',share:'Partager la méthode'},
+    scenarios:{
+      North:[
+        ['access','Bouton absent','J’avais un ticket à transférer, mais le bouton avait disparu.','Demandez à l’administrateur de vérifier le rôle de N2 aujourd’hui. Avant de clore le dossier, faites transférer un ticket test par N2 et confirmez sa réception.'],
+        ['schedule','Aucun ticket','J’étais à l’accueil. Je n’avais aucun ticket à transférer.','Demandez au responsable quand N2 traitera de nouveau des tickets. Faites le point après ce service avant de tirer des conclusions sur l’utilisation de l’outil.'],
+        ['coach','Étapes peu claires','Je voyais le bouton, mais je ne savais pas qui recevrait le ticket.','Parcourez la liste des destinataires avec N2. Demandez ensuite à N2 de transférer un ticket test sans aide et vérifiez qui l’a reçu.']
+      ],
+      South:[
+        ['coach','Besoin d’aide','Mon responsable m’a guidé à chaque étape. J’ai encore besoin d’aide pour choisir la bonne équipe.','Faites un essai ensemble. Demandez à S3 de transférer un deuxième ticket sans aide et vérifiez la destination. L’activité ne suffit pas à démontrer l’autonomie.'],
+        ['share','Fiche pratique','J’ai suivi une fiche sans aide et l’autre équipe a confirmé la réception.','Demandez à S3 son accord pour partager la fiche. Faites-la essayer à un collègue sur un ticket test et vérifiez la réception avant de la diffuser.']
+      ]
+    },
+    retry:{schedule:'Le planning indique les horaires. Que s’est-il passé pendant le transfert ?',access:'La personne a-t-elle signalé un bouton absent ou un problème de droits ?',coach:'Quelle étape la personne a-t-elle trouvée difficile ?',share:'Une méthode a-t-elle fonctionné sans aide ?'},
+    again:'Essayez une autre réponse.',correct:'Bonne décision.'
+  }
+}
+const practice = {North:{index:0},South:{index:0}}
+function conversation(team,lang){
+  const t=conversations[lang], state=practice[team], scenarios=t.scenarios[team]
+  el('conversationTitle').textContent=t.title
+  el('context').textContent=t[team]
+  el('prompt').textContent=t.prompt
+  el('action').textContent=t.action
+  const reply=el('reply')
+  reply.replaceChildren(...scenarios.map(([,label],i)=>new Option(label,i)))
+  reply.selectedIndex=state.index
+  function refresh(){
+    const [answer,,quote,plan]=scenarios[state.index]
+    el('quote').textContent=quote
+    const correct=state.choice===answer
+    el('response').textContent=!state.choice ? '' : correct ? t.correct+' '+plan : t.retry[state.choice]+' '+t.again
+    for(const button of el('choices').children) button.setAttribute('aria-pressed',String(button.value===state.choice))
+  }
+  reply.onchange=()=>{
+    state.index=reply.selectedIndex
+    state.choice=null
+    refresh()
+  }
+  el('choices').replaceChildren(...Object.entries(t.choices).map(([key,text])=>{
+    const button=node('button',text)
+    button.value=key
+    button.onclick=()=>{state.choice=key;refresh()}
+    return button
+  }))
+  refresh()
+}
+
 const scopes = ['All',...teams]
 const simulated = new Set()
 let members, scope = 'All', failed = false
@@ -106,6 +178,7 @@ function render(){
     row.append(activity)
     return row
   }))
+  conversation(scope === 'South' ? 'South' : 'North',lang)
   const plans = scope === 'All' ? teams : [scope]
   const notes = []
   el('plans').replaceChildren(...plans.map(team => {

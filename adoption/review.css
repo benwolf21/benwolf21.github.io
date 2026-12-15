@@ -43,3 +43,12 @@ footer a{text-decoration:underline}
 .team h3{margin:0;font-size:1.35rem}
 .result strong{text-transform:none;font:600 1rem/1.5 system-ui,sans-serif;letter-spacing:normal;display:block;color:#ffdfa2;margin:.8rem 0 .3rem}
 .result{line-height:1.5}
+#conversation{margin-top:2rem;padding-top:1rem;border-top:2px solid #154d45}
+#conversation h3{font:normal 1.65rem Georgia,serif;margin:0}
+#conversation label{border:none;padding:0;min-height:auto;font-weight:600}
+#reply{width:100%;font:inherit;padding:.7rem;border:1px solid #75948a;border-radius:10px;background:white;color:#123d37;margin-top:.45rem}
+#quote{margin:1rem 0;padding:.85rem 1rem;border-left:4px solid #be671d;background:#f9e9cd;line-height:1.5}
+#choices{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+#choices button{flex:1 1 12rem}
+#response:not(:empty){padding:.9rem;background:#e3eee7;color:#123d37;border-radius:10px}
+#response:empty{margin:0}
