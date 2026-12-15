@@ -209,3 +209,18 @@ test('Cancel never creates a payment after the fix and Cash still works in all f
   }
   assert.ok(read('payment/index.html').includes('troubleshooting/cancel-payment.md'))
 })
+
+test('Work Hours never accepts the first 18 characters of a longer entry',async()=>{
+  const {ledger}=await import('../shifts/ledger.mjs')
+  assert.doesNotMatch(read('shifts/index.html'),/<input[^>]*maxlength/i)
+  for(const separator of ['.',',']){
+    const prefix=('25'+separator+'50').padStart(18,'0')
+    assert.equal(ledger(prefix).total,13100)
+    for(const suffix of ['0','9','USD','1'.repeat(10000)]){
+      const {status,total,rows}=ledger(prefix+suffix)
+      assert.equal(status,'long')
+      assert.equal(total,null)
+      assert.deepEqual(rows.map(r=>r.amount),[null,8000])
+    }
+  }
+})

@@ -366,6 +366,36 @@ test('Work Hours: reject ambiguous rates and keep the original shifts across lan
   }
 })
 
+test('Work Hours: preserve the final digit on paste, language change and correction',async t=>{
+  const page=await scenario(t,'/shifts/',320)
+  const rate=page.locator('#rate')
+  await page.waitForSelector('#apply:not(:empty)')
+  for(const lang of ['en','fr']){
+    const long=(lang==='en'?'25.509':'25,509').padStart(19,'0')
+    await rate.selectText()
+    await page.keyboard.insertText(long)
+    await rate.press('Enter')
+    assert.equal(await rate.inputValue(),long)
+    assert.equal(await rate.getAttribute('aria-invalid'),'true')
+    assert.match(await page.innerText('#feedback'),/18 /)
+    assert.match(await page.innerText('#total'),/On hold|En attente/)
+    await page.click('#language')
+    await page.waitForSelector(lang==='en'?'html[lang=fr]':'html[lang=en]')
+    assert.equal(await rate.inputValue(),long)
+    assert.match(await page.innerText('#feedback'),lang==='en'?/18 caractères/:/18 characters/)
+    await rate.fill('25.50')
+    await rate.press('Enter')
+    assert.match(await page.innerText('#total'),/131/)
+    if(!await page.isVisible('#sample'))await page.click('#example')
+    await page.click('#sample')
+    assert.equal(await rate.inputValue(),long.replace(lang==='en'?'.':',',lang==='en'?',':'.'))
+    assert.match(await page.innerText('#total'),/On hold|En attente/)
+    assert.equal(await page.locator('tbody tr').count(),2)
+    await checkWidth(page)
+    await page.click('#reset')
+  }
+})
+
 test('Payment: compare both controls and retain the menu language across a page translation',async t=>{
   for(const width of [320,1280]){
     const page=await scenario(t,'/payment/#fr',width)
