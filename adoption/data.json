@@ -1,0 +1,52 @@
+{
+  "members": [
+    {
+      "id": "N1",
+      "team": "North",
+      "week1": 2,
+      "week2": 10
+    },
+    {
+      "id": "N2",
+      "team": "North",
+      "week1": 2,
+      "week2": 0
+    },
+    {
+      "id": "N3",
+      "team": "North",
+      "week1": 2,
+      "week2": 0
+    },
+    {
+      "id": "N4",
+      "team": "North",
+      "week1": 2,
+      "week2": 0
+    },
+    {
+      "id": "S1",
+      "team": "South",
+      "week1": 2,
+      "week2": 2
+    },
+    {
+      "id": "S2",
+      "team": "South",
+      "week1": 2,
+      "week2": 2
+    },
+    {
+      "id": "S3",
+      "team": "South",
+      "week1": 0,
+      "week2": 2
+    },
+    {
+      "id": "S4",
+      "team": "South",
+      "week1": 0,
+      "week2": 2
+    }
+  ]
+}
