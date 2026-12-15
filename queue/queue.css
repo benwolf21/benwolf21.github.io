@@ -20,3 +20,6 @@ time{font-variant-numeric:tabular-nums;color:#ffdb9d}
 #note{font-size:.93rem;margin-top:1.5rem}
 footer a{text-decoration:underline}
 @media(max-width:760px){.columns{grid-template-columns:minmax(0,1fr);gap:1rem}main{padding:1.5rem 0}.controls{margin:1.25rem 0}#tickets button{font-size:.95rem}}
+.detail .actions{flex-wrap:wrap;gap:.7rem}
+.detail :focus-visible{outline:3px solid #ffdb9d;outline-offset:3px}
+.detail button{scroll-margin-block:10px}

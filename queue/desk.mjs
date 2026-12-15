@@ -1,6 +1,7 @@
 import {snapshot,clock} from './review.mjs'
 
 const en={
+  back:'Back to queue',
   label:'Technical support · Fictional shift', title:'Who needs a reply first?',
   intro:'The team aims to reply within 60 minutes. A follow-up, an automatic receipt or an internal note can make an old request look new. Select a ticket to trace the wait.',
   when:'Queue at', reset:'Reset exercise', simulate:'Simulate a public reply', undo:'Undo simulated reply',
@@ -14,6 +15,7 @@ const en={
   tie:'Both events occurred in the same second. Their sequence determines who replied last.'
 }
 const fr={
+  back:'Retour à la file',
   label:'Assistance technique · Simulation', title:'À qui répondre en premier ?',
   intro:'L’équipe vise une réponse en 60 minutes. Une relance, un accusé de réception automatique ou une note interne peut masquer une longue attente. Sélectionnez un ticket pour consulter son historique.',
   when:'File à',reset:'Réinitialiser',simulate:'Simuler une réponse au client',undo:'Annuler la réponse simulée',
@@ -36,7 +38,7 @@ function render(){
   document.title=t.title+' · Ben Abrahami'
   document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
-  for(const key of ['label','title','intro','when','reset','note','guide','sql','support'])el(key).textContent=t[key]
+  for(const key of ['label','title','intro','when','back','reset','note','guide','sql','support'])el(key).textContent=t[key]
   const now=Number(el('time').value)
   const rows=snapshot(now,handled)
   const pending=rows.filter(r=>r.left!==null)
@@ -51,8 +53,9 @@ function render(){
     button.onclick=()=>{
       selected=row.id
       render()
-      el('tickets').querySelector('[aria-pressed=true]').focus({preventScroll:true})
-      el('selected').parentElement.scrollIntoView({block:'nearest'})
+      el('selected').focus({preventScroll:true})
+      const panel=el('selected').parentElement
+      panel.scrollIntoView({block:panel.offsetHeight>innerHeight?'start':'nearest'})
     }
     return button
   }))
@@ -68,6 +71,15 @@ function render(){
   el('explanation').textContent=(current.since===null?t.done:t.wait(clock(current.since),now-current.since))+(tied?' '+t.tie:'')
   el('simulate').hidden=current.since===null&&!handled.has(selected)
   el('simulate').textContent=handled.has(selected)?t.undo:t.simulate
+}
+function returnToTicket(){
+  const ticket=el('tickets').querySelector('[aria-pressed=true]')
+  ticket.focus({preventScroll:true})
+  ticket.scrollIntoView({block:'center'})
+}
+el('back').onclick=returnToTicket
+document.querySelector('.detail').onkeydown=event=>{
+  if(event.key==='Escape')returnToTicket()
 }
 el('simulate').onclick=()=>{
   if(handled.has(selected))handled.delete(selected)

@@ -184,3 +184,32 @@ test('Queue: simulate a reply, undo in French and inspect a changing snapshot',a
     assert.equal(await summary(),'4 en attente · T-41 en premier')
   }
 })
+
+test('Queue: keep keyboard focus visible and return to the same ticket after sorting',async t=>{
+  for(const lang of ['en','fr']){
+    const page=await scenario(t,'/queue/#'+lang,320)
+    await page.setViewportSize({width:320,height:420})
+    const ticket=page.getByRole('button',{name:/T-41/})
+    const visibleFocus=async selector=>{
+      const active=page.locator(selector+':focus')
+      assert.equal(await active.count(),1,selector+' should have focus')
+      const box=await active.boundingBox()
+      assert.ok(box.y>=0 && box.y+box.height<=420,'Focus must remain on screen')
+    }
+    await ticket.press('Enter')
+    await visibleFocus('#selected')
+    await page.keyboard.press('Tab')
+    await visibleFocus('#simulate')
+    await page.keyboard.press('Space')
+    await page.keyboard.press('Tab')
+    await visibleFocus('#back')
+    await page.keyboard.press('Enter')
+    await visibleFocus('#tickets button[aria-pressed=true]')
+    assert.ok(await ticket.evaluate(button=>button===document.activeElement))
+    await page.getByRole('button',{name:/T-44/}).press('Enter')
+    await page.keyboard.press('Tab')
+    await visibleFocus('#back')
+    await page.keyboard.press('Escape')
+    assert.match(await page.locator(':focus').innerText(),/T-44/)
+  }
+})
