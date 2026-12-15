@@ -1,5 +1,7 @@
 """Compare all 27 simulated downloads against the independent SQLite review."""
+import argparse
 import csv
+from tempfile import TemporaryDirectory
 import io
 import itertools
 import json
@@ -11,15 +13,36 @@ from contextlib import closing
 ROOT = Path(__file__).resolve().parents[1]
 QUERY = ROOT.parent / "technical-support-portfolio" / "sql" / "recipient-review.sql"
 EXPORTS = """
-import {accounts,reviewCSV} from './imports/reconcile.mjs'
+import {accounts,reviewCSV,ticketsCSV,contactsCSV} from './imports/reconcile.mjs'
 for(const a of accounts)for(const b of accounts)for(const c of accounts){
   const ids=[a,b,c]
-  console.log(JSON.stringify([ids,reviewCSV(ids)]))
+  console.log(JSON.stringify([ids,reviewCSV(ids),ticketsCSV(),contactsCSV(ids)]))
 }
 """
 
 
-def check():
+def check_cli(directory, tickets, contacts, expected):
+    for name, contents in (("tickets.csv", tickets), ("contacts.csv", contacts)):
+        (directory / name).write_bytes(contents.encode("utf-8"))
+    result = subprocess.run([
+        "convert-flower", "check-join", "tickets.csv", "contacts.csv", "--key", "account",
+        "--expected-column", "expected", "--actual-column", "contact",
+    ], cwd=directory, capture_output=True, text=True, timeout=15)
+    report = json.loads(result.stdout)
+    details = report.get("details", {})
+    codes = {"missing": "missing", "ambiguous": "multiple", "mismatched": "wrong_recipient"}
+    findings = [row[2] for row in expected]
+    for category, code in codes.items():
+        positions = [i for i, finding in enumerate(findings, 1) if finding == code]
+        if details.get(category) != len(positions) or details.get(category + "_examples") != positions:
+            raise SystemExit(f"CLI disagrees with SQL for {category}: {expected}, {report}")
+    verified = findings.count("matched")
+    status = ("completed", 0) if verified == 3 else ("review", 1)
+    if details.get("verified") != verified or (report["status"], result.returncode) != status:
+        raise SystemExit(f"Unexpected CLI result for {expected}: {report}")
+
+
+def check(with_cli=False):
     if not QUERY.is_file():
         raise SystemExit("Place technical-support-portfolio beside this checkout to run the SQL comparison.")
     query = QUERY.read_text(encoding="utf-8")
@@ -27,7 +50,7 @@ def check():
     accounts = ["001", "002", "003"]
     contacts = ["North", "East", "West"]
     remaining = set(itertools.product(accounts, repeat=3))
-    with closing(sqlite3.connect(":memory:")) as db:
+    with TemporaryDirectory() as scratch, closing(sqlite3.connect(":memory:")) as db:
         db.executescript("""
             CREATE TABLE tickets(ticket TEXT, account TEXT);
             CREATE TABLE directory(account TEXT, contact TEXT);
@@ -36,7 +59,7 @@ def check():
         db.executemany("INSERT INTO tickets VALUES (?,?)", zip("ABC", accounts))
         db.executemany("INSERT INTO directory VALUES (?,?)", zip(accounts, contacts))
         for line in output.splitlines():
-            ids, report = json.loads(line)
+            ids, report, tickets, staged = json.loads(line)
             remaining.remove(tuple(ids))
             db.execute("DELETE FROM staged_contacts")
             db.executemany("INSERT INTO staged_contacts VALUES (?,?)", zip(ids, contacts))
@@ -47,10 +70,16 @@ def check():
             actual = [(r["ticket"], int(r["export_rows"]), r["finding"]) for r in rows]
             if actual != expected or len(actual) != 3:
                 raise SystemExit(f"Mismatch for {ids}: CSV {actual}, SQLite {expected}")
+            if with_cli:
+                check_cli(Path(scratch), tickets, staged, expected)
     if remaining:
         raise SystemExit(f"Missing scenarios: {sorted(remaining)}")
+    if with_cli:
+        print("Convert Flower reproduced all 27 decisions and record numbers.")
     print("All 81 ticket findings across 27 assignments agree with SQLite.")
 
 
 if __name__ == "__main__":
-    check()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--with-cli", action="store_true", help="also run Convert Flower on both downloads")
+    check(parser.parse_args().with_cli)

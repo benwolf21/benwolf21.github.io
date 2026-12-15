@@ -21,6 +21,8 @@ The [import review](https://benwolf21.github.io/imports/) keeps one row per orig
 
 To check all 81 ticket findings, place a checkout of [technical-support-portfolio](https://github.com/benwolf21/technical-support-portfolio) beside this repository. Run `python3 qa/import_parity.py` here with Node.js 22 or newer. The check compares the 27 possible exports against the recipient query in an in-memory SQLite database.
 
+Open **Reproduce with Convert Flower** in the exercise to download the confirmed ticket list and the proposed contacts. The approved file stays fixed when assignments change. With the [current Convert Flower CLI](https://github.com/benwolf21/convert-flower/blob/main/docs/reconcile.md) on your PATH, run `python3 qa/import_parity.py --with-cli` to compare both files against SQL for all 27 scenarios. Only one should pass. Five contain swaps and 21 have missing or ambiguous matches.
+
 From the repository root, run the logic and content checks with Node.js 22 or newer.
 
 ```sh

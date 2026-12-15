@@ -1,4 +1,4 @@
-import {accounts,original,inspect,reviewCSV} from './reconcile.mjs'
+import {accounts,original,inspect,reviewCSV,ticketsCSV,contactsCSV} from './reconcile.mjs'
 const en={
   label:'Implementation · Fictional data',title:'Which ticket went missing?',
   intro:'A service team is moving three tickets to a new system. Each ticket should reach one contact. Compare the export with the customer’s confirmed directory, then correct the account numbers.',
@@ -11,6 +11,13 @@ const en={
   review:['Check the recipients','Every ticket has one match, but the directory disagrees. A count check alone would let the error through.'],
   ready:['Ready for a test import','All three recipients match the directory. Import a test batch and verify the assignments before notifying customers.'],
   save:'Download review (.csv)',hint:'One row per ticket. Import account IDs as text to keep leading zeros. The file uses the same contact IDs and findings as the SQL check.',
+  reproduce:'Reproduce with Convert Flower',
+  instructions:'Save both files in one folder under the exact names shown. Keep account IDs as text so 001 stays 001. The contact IDs stay in English in every file.',
+  tickets:'Download tickets.csv',contacts:'Download contacts.csv',
+  run:'Install Convert Flower from the current GitHub checkout. Run this command in a local terminal from the folder containing both files.',
+  prediction:'Expected for these assignments',
+  outcomes:'completed (0) means all recipients match. review (1) flags a missing, duplicate or incorrect match. For problem (1), check the file names and column headers.',
+  repeat:'Choose “Restore original file” above to replay the initial error. After any change or reset, replace contacts.csv with a fresh download. The tickets stay the same.',
   guide:'Run the CSV check in Convert Flower ↗',sql:'Check the recipients with SQL ↗'
 }
 const fr={
@@ -25,6 +32,13 @@ const fr={
   review:['Vérifier les destinataires','Chaque ticket a un seul destinataire, mais les affectations diffèrent du répertoire. Le nombre de lignes ne suffit pas.'],
   ready:['Lancer un essai','Les trois destinataires correspondent au répertoire. Importez un lot de test et vérifiez les affectations avant de prévenir les clients.'],
   save:'Télécharger le bilan (.csv)',hint:'Une ligne par ticket. Importez les comptes au format texte pour conserver les zéros initiaux. Les identifiants et les codes de contrôle sont ceux de la requête SQL.',
+  reproduce:'Reproduire le contrôle avec Convert Flower',
+  instructions:'Enregistrez les deux fichiers dans le même dossier sous les noms indiqués. Gardez les comptes au format texte pour conserver les zéros de 001. Les identifiants des contacts restent en anglais dans tous les fichiers.',
+  tickets:'Télécharger tickets.csv',contacts:'Télécharger contacts.csv',
+  run:'Installez Convert Flower à partir du code actuel sur GitHub. Dans un terminal local, exécutez cette commande depuis le dossier des deux fichiers.',
+  prediction:'Résultat attendu pour ces affectations',
+  outcomes:'completed (0) indique que tous les destinataires sont corrects. review (1) signale une correspondance absente, multiple ou incorrecte. Si vous obtenez problem (1), vérifiez les noms de fichiers et les en-têtes.',
+  repeat:'Pour reproduire l’erreur de départ, choisissez « Rétablir les données initiales » ci-dessus. Après chaque changement ou réinitialisation, remplacez contacts.csv par un nouveau téléchargement. Les tickets restent identiques.',
   guide:'Vérifier un fichier CSV avec Convert Flower ↗',sql:'Vérifier les destinataires en SQL ↗'
 }
 const el=id=>document.getElementById(id)
@@ -35,7 +49,7 @@ function render(){
   document.title=t.title+' · Ben Abrahami'
   document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
-  for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','reset','save','hint','guide','sql'])el(key).textContent=t[key]
+  for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
   function update(){
     const {rows,decision,output}=inspect(assignments)
     const body=document.querySelector('tbody')
@@ -52,6 +66,7 @@ function render(){
       if(state!=='verified')cell.className='flag'
     })
     el('summary').textContent=t.summary(output)
+    el('expected').textContent=t.prediction+' · '+(decision==='ready'?'completed (0)':'review (1)')
     el('status').classList.toggle('ok',decision==='ready')
     el('decision').textContent=t[decision][0]
     el('reason').textContent=t[decision][1]
@@ -67,13 +82,16 @@ function render(){
   }))
   update()
 }
-el('save').onclick=()=>{
+function download(filename,csv){
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([reviewCSV(assignments)],{type:'text/csv;charset=utf-8'}))
-  link.download='ticket-review.csv'
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+  link.download=filename
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
+el('save').onclick=()=>download('ticket-review.csv',reviewCSV(assignments))
+el('tickets').onclick=()=>download('tickets.csv',ticketsCSV())
+el('contacts').onclick=()=>download('contacts.csv',contactsCSV(assignments))
 el('reset').onclick=()=>{assignments=[...original];render()}
 window.addEventListener('hashchange',render)
 render()

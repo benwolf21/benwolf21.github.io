@@ -19,6 +19,15 @@
 #status.ok{border-color:#156353}
 #status b{font-size:1.2rem}
 #status p{margin-top:.35rem}
+details{margin-top:1.8rem;border-top:1px solid #c5cfc5;padding-top:.75rem}
+summary{font-weight:600;color:#154d45;cursor:pointer;padding:.75rem 0}
+details p{max-width:78ch;font-size:1rem}
+.inputs{display:flex;flex-wrap:wrap;gap:.75rem}
+.inputs button{width:auto;max-width:100%;margin:0;background:#154d45;color:white}
+.inputs button:hover{background:#226459}
+details :focus-visible{outline:3px solid #b64714;outline-offset:4px}
+#command{display:block;background:#fff;border:1px solid #c5cfc5;border-radius:10px;padding:1rem;overflow-wrap:anywhere;user-select:all}
+#expected{font-weight:600;color:#154d45}
 footer a{text-decoration:underline}
 </style>
 <script type="module" src="desk.mjs"></script>
@@ -47,6 +56,19 @@ footer a{text-decoration:underline}
 <p id="hint"></p>
 </section>
 </div>
+<details>
+<summary id="reproduce"></summary>
+<p id="instructions"></p>
+<div class="inputs">
+<button type="button" id="tickets"></button>
+<button type="button" id="contacts"></button>
+</div>
+<p id="run"></p>
+<code id="command">convert-flower check-join tickets.csv contacts.csv --key account --expected-column expected --actual-column contact</code>
+<p id="expected" role="status"></p>
+<p id="outcomes"></p>
+<p id="repeat"></p>
+</details>
 </main>
 <footer>
 <a id="guide" href="https://github.com/benwolf21/convert-flower/blob/main/docs/reconcile.md"></a>

@@ -26,3 +26,14 @@ export function reviewCSV(assignments){
   })
   return lines.join('\r\n')+'\r\n'
 }
+
+// The approved recipients are fixed. Only the staged contact file changes.
+export function ticketsCSV(){
+  return 'ticket,account,expected\r\n'+accounts.map((id,i)=>'ABC'[i]+','+id+','+contacts[i]+'\r\n').join('')
+}
+export function contactsCSV(assignments){
+  if(assignments.length!==contacts.length || !contacts.every((_,i)=>accounts.includes(assignments[i]))){
+    throw new Error('Expected one exercise account per contact')
+  }
+  return 'account,contact\r\n'+contacts.map((name,i)=>assignments[i]+','+name+'\r\n').join('')
+}

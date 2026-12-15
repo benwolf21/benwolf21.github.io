@@ -39,8 +39,8 @@ async function checkWidth(page){
   assert.equal(dimensions[0],dimensions[1],'Page should fit without horizontal scrolling')
 }
 
-async function download(page,name){
-  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()])
+async function download(page,name,selector='#save'){
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator(selector).click()])
   assert.equal(file.suggestedFilename(),name)
   const text=await readFile(await file.path(),'utf8')
   await file.delete()
@@ -212,4 +212,29 @@ test('Queue: keep keyboard focus visible and return to the same ticket after sor
     await page.keyboard.press('Escape')
     assert.match(await page.locator(':focus').innerText(),/T-44/)
   }
+})
+
+test('Import: a language switch preserves assignment inputs and the local check result',async t=>{
+  const page=await scenario(t,'/imports/',320)
+  await page.locator('summary').press('Enter')
+  const tickets=()=>download(page,'tickets.csv','#tickets')
+  const contacts=()=>download(page,'contacts.csv','#contacts')
+  const original=await contacts()
+  const approved=await tickets()
+  assert.match(original,/002,West/)
+  await page.locator('select').nth(1).selectOption('003')
+  const swap=await contacts()
+  assert.match(swap,/003,East/)
+  await page.locator('#language').click()
+  await page.waitForSelector('html[lang=fr]')
+  assert.equal(await tickets(),approved)
+  assert.equal(await contacts(),swap)
+  assert.match(await page.locator('#expected').innerText(),/review \(1\)/)
+  await checkWidth(page)
+  await page.locator('select').nth(1).selectOption('002')
+  await page.locator('select').nth(2).selectOption('003')
+  assert.match(await contacts(),/003,West/)
+  assert.match(await page.locator('#expected').innerText(),/completed \(0\)/)
+  await page.locator('#reset').click()
+  assert.equal(await contacts(),original)
 })
