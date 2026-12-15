@@ -12,6 +12,7 @@ The [Playwright checks](qa/browser.mjs) start with a supervised shift recommenda
 
 | Scenario | Browser check |
 | --- | --- |
+| [Shift queue](https://benwolf21.github.io/queue/) | Compare 10:00 and 10:01 UTC, inspect same-second replies and undo a simulated reply after switching languages. |
 | [Support desk](https://benwolf21.github.io/counter/#en-4) | At 375 px, try a wrong answer, correct it with the keyboard, switch languages, download the case notes and navigate back. |
 | [Shift review](https://benwolf21.github.io/pilot/#en-3) | At 1280 px, compare the two downloads before and after a failed recovery. |
 | [Contact import](https://benwolf21.github.io/imports/#fr) | At 320 px, compare the CSV before and after a swap, switch languages, correct the assignments and reset. |

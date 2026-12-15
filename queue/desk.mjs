@@ -1,0 +1,80 @@
+import {snapshot,clock} from './review.mjs'
+
+const en={
+  label:'Technical support · Fictional shift', title:'Who needs a reply first?',
+  intro:'The team aims to reply within 60 minutes. A follow-up, an automatic receipt or an internal note can make an old request look new. Select a ticket to trace the wait.',
+  when:'Queue at', reset:'Reset exercise', simulate:'Simulate a public reply', undo:'Undo simulated reply',
+  note:'No messages are sent. Switching times clears simulated replies. Compare T-43 at 10:00 and 10:01 to see what the next agent would find.',
+  guide:'Read the customer replies ↗', sql:'Inspect the SQL ↗', support:'Another case in English and French ↗',
+  customer:'Customer message',automatic:'Automatic receipt',internal:'Internal note',reply:'Agent replied',simulated:'Simulated reply',
+  summary:(n,id)=>n?n+' waiting · '+id+' first':'No replies pending',
+  status:n=>n===null?'Answered':n<0?-n+' min overdue':n===0?'Due now':n+' min left',
+  wait:(time,n)=>'Waiting since '+time+' UTC. '+n+' minutes have passed without a public reply.',
+  done:'The reply covers the last customer message. Check for a new message before following up.',
+  tie:'Both events occurred in the same second. Their sequence determines who replied last.'
+}
+const fr={
+  label:'Assistance technique · Simulation', title:'À qui répondre en premier ?',
+  intro:'L’équipe vise une réponse en 60 minutes. Une relance, un accusé de réception automatique ou une note interne peut masquer une longue attente. Sélectionnez un ticket pour consulter son historique.',
+  when:'File à',reset:'Réinitialiser',simulate:'Simuler une réponse au client',undo:'Annuler la réponse simulée',
+  note:'Aucun message ne sera envoyé. Changer d’heure efface les réponses simulées. Comparez le ticket T-43 à 10 h et à 10 h 01 pour voir ce que trouvera la personne qui prend la relève.',
+  guide:'Lire les réponses aux clients ↗',sql:'Consulter la requête SQL ↗',support:'Autre cas en français et en anglais ↗',
+  customer:'Message du client',automatic:'Accusé de réception automatique',internal:'Note interne',reply:'Réponse de l’équipe',simulated:'Réponse simulée',
+  summary:(n,id)=>n?n+' en attente · '+id+' en premier':'Aucune réponse en attente',
+  status:n=>n===null?'Répondu':n<0?-n+' min de retard':n===0?'Échéance immédiate':n+' min restantes',
+  wait:(time,n)=>'En attente depuis '+time+' UTC. Le client attend une réponse depuis '+n+' minutes.',
+  done:'L’équipe a répondu au dernier message. Vérifiez si le client a écrit à nouveau avant de le relancer.',
+  tie:'Les deux événements ont eu lieu à la même seconde. Leur ordre indique qui a répondu en dernier.'
+}
+
+const el=id=>document.getElementById(id)
+const handled=new Set()
+let selected='T-41'
+function render(){
+  const french=location.hash==='#fr',t=french?fr:en
+  document.documentElement.lang=french?'fr':'en'
+  document.title=t.title+' · Ben Abrahami'
+  document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
+  Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
+  for(const key of ['label','title','intro','when','reset','note','guide','sql','support'])el(key).textContent=t[key]
+  const now=Number(el('time').value)
+  const rows=snapshot(now,handled)
+  const pending=rows.filter(r=>r.left!==null)
+  el('summary').textContent=t.summary(pending.length,pending[0]?.id)
+  el('tickets').replaceChildren(...rows.map(row=>{
+    const button=document.createElement('button')
+    button.setAttribute('aria-pressed',String(row.id===selected))
+    button.setAttribute('aria-controls','events')
+    const status=document.createElement('span')
+    status.textContent=t.status(row.left)
+    button.append(row.id,status)
+    button.onclick=()=>{
+      selected=row.id
+      render()
+      el('tickets').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+      el('selected').parentElement.scrollIntoView({block:'nearest'})
+    }
+    return button
+  }))
+  const current=rows.find(r=>r.id===selected)
+  el('selected').textContent=selected+' · '+t.status(current.left)
+  el('events').replaceChildren(...current.events.map(event=>{
+    const li=document.createElement('li'),time=document.createElement('time')
+    time.textContent=clock(event.time)
+    li.append(time,t[event.kind])
+    return li
+  }))
+  const tied=current.events.some((event,i)=>i>0&&event.time===current.events[i-1].time)
+  el('explanation').textContent=(current.since===null?t.done:t.wait(clock(current.since),now-current.since))+(tied?' '+t.tie:'')
+  el('simulate').hidden=current.since===null&&!handled.has(selected)
+  el('simulate').textContent=handled.has(selected)?t.undo:t.simulate
+}
+el('simulate').onclick=()=>{
+  if(handled.has(selected))handled.delete(selected)
+  else handled.add(selected)
+  render()
+}
+el('time').onchange=()=>{handled.clear();render()}
+el('reset').onclick=()=>{handled.clear();selected='T-41';el('time').value='600';render()}
+window.addEventListener('hashchange',render)
+render()

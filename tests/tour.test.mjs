@@ -38,7 +38,7 @@ test('both homepages expose the same six studies in the same order',()=>{
    assert.ok(paths(html).includes(html===fr?'imports/#fr':'imports/'))
    assert.equal(new Set(paths(html)).size,6)
  }
- for(const route of ['counter/','pilot/','imports/']){
+ for(const route of ['counter/','pilot/','imports/','queue/']){
    assert.ok(paths(fr).includes(route+'#fr'))
  }
  assert.ok(page.includes('href="fr.html" lang="fr"'))
@@ -144,5 +144,26 @@ test('ticket review keeps one row per source ticket and distinguishes swaps from
       assert.equal(reason,!contacts.length?'missing':contacts.length>1?'multiple':
         expected===actual?'matched':'wrong_recipient')
     })
+  }
+})
+
+test('the queue follows the SQL handoff without leaking the next minute',async()=>{
+  const {snapshot}=await import('../queue/review.mjs')
+  const before=snapshot(600),after=snapshot(601)
+  assert.deepEqual(before.map(r=>[r.id,r.left]),[
+    ['T-41',-20],['T-42',0],['T-43',15],['T-45',42],['T-44',null]
+  ])
+  assert.deepEqual(after.map(r=>[r.id,r.left]),[
+    ['T-41',-21],['T-42',-1],['T-45',41],['T-43',null],['T-44',null]
+  ])
+  assert.ok(before.every(r=>r.events.every(e=>e.time<=600)))
+  for(const now of [600,601]){
+    const initial=snapshot(now)
+    for(let mask=0;mask<32;mask++){
+      const handled=new Set(initial.filter((_,i)=>mask&(1<<i)).map(r=>r.id))
+      const pending=rows=>rows.filter(r=>r.since!==null).map(r=>r.id)
+      assert.deepEqual(pending(snapshot(now,handled)),pending(initial).filter(id=>!handled.has(id)))
+    }
+    assert.deepEqual(snapshot(now),initial)
   }
 })
