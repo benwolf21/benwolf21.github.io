@@ -72,22 +72,24 @@ function render(){
   el('draft').textContent=draft||''
   el('response').hidden=!pending.some(row=>row.id===selected)&&!handled.has(selected)
   const active=handled.has('T-41')
-  promise.show(active,french)
   el('jump').hidden=!active||selected!=='T-41'
   el('jump').textContent=french?'Vérifier la promesse de 10 h 15 ↓':'Check the 10:15 promise ↓'
   const replies=rows.filter(row=>handled.has(row.id))
   for(const key of ['follow','save','none'])el(key).textContent=copy[key]
   el('none').hidden=replies.length>0
-  const tasks=replies.map(({id})=>id+' · '+copy.cases[id][2])
-  el('tasks').replaceChildren(...tasks.map(task=>{
+  let promiseTask=null
+  const tasks=replies.map(({id})=>{
     const li=document.createElement('li')
-    li.textContent=task
+    if(id==='T-41')promiseTask=li
+    else li.textContent=id+' · '+copy.cases[id][2]
     return li
-  }))
+  })
+  promise.show(promiseTask,french)
+  el('tasks').replaceChildren(...tasks)
   el('save').onclick=()=>{
-    const lines=[t.label,clock(now)+' UTC',el('summary').textContent]
+    const lines=[t.label,t.when+' '+clock(now)+' UTC',el('summary').textContent]
     for(const row of pending)lines.push(row.id+' · '+t.status[row.state](row.left)+' · '+copy.cases[row.id][0])
-    lines.push('',copy.follow+' · '+clock(now)+' UTC',...(tasks.length?tasks:[copy.none]))
+    lines.push('',copy.follow,...(tasks.length?tasks.map(item=>item.textContent):[copy.none]))
     for(const {id} of replies)lines.push('',id+' · '+copy.sent,copy.cases[id][1])
     lines.push(...promise.lines())
     const link=document.createElement('a')
