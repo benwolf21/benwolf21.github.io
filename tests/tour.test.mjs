@@ -42,7 +42,7 @@ test('both homepages expose the same six studies in the same order',()=>{
  assert.ok(fr.includes('href="pilot/#fr"'))
  assert.ok(page.includes('href="counter/"'))
  assert.ok(fr.includes('href="counter/#fr"'))
- for(const route of ['pagination/','adoption/','imports/','queue/']){
+ for(const route of ['pagination/','adoption/','imports/','queue/','shifts/','payment/']){
    assert.ok(paths(fr).includes(route+'#fr'))
  }
  assert.ok(page.includes('href="fr.html" lang="fr"'))
@@ -190,4 +190,20 @@ test('the Work Hours exercise keeps both shifts through failed and repeated chec
     assert.equal(total,valid?13100:null)
     assert.equal(rows[0].amount,valid?5100:null)
   }
+})
+
+test('Cancel never creates a payment after the fix and Cash still works in all four menus',async()=>{
+  const {default:cases}=await import('../payment/cases.mjs')
+  assert.equal(cases.length,16)
+  for(const [lang,label] of Object.entries({en:'Cancel',fr:'Annuler',es:'Cancelar',fa:'انصراف'})){
+    for(const revision of ['3792ae9','76430a8']){
+      const match=cases.filter(row=>row.lang===lang&&row.revision===revision)
+      assert.equal(match.length,2)
+      assert.equal(match.find(row=>row.choice==='Cash').method,'Cash')
+      const cancel=match.find(row=>row.choice==='Cancel')
+      assert.equal(cancel.label,label)
+      assert.equal(cancel.method,revision==='3792ae9'?label:null)
+    }
+  }
+  assert.ok(read('payment/index.html').includes('troubleshooting/cancel-payment.md'))
 })
