@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {checkPromise} from '../queue/promise.mjs'
 import {snapshot} from '../queue/review.mjs'
 import {review} from '../adoption/review.mjs'
-import {replay} from '../pagination/replay.mjs'
+import {replay,recover} from '../pagination/replay.mjs'
 
 const reference = JSON.parse(readFileSync(0, 'utf8'))
 assert.equal(reference.queue.length, 64)
@@ -45,3 +45,9 @@ for (const {closed, frozen, trace, missing} of reference.exports) {
   assert.deepEqual(result.missing, missing, context+' missing IDs')
 }
 console.log('Export: each page and missing ID agree with four local HTTP replays.')
+
+assert.equal(reference.recovery.length,15)
+for(const {situation,attempts,receipts,result} of reference.recovery){
+  assert.deepEqual(recover(situation,attempts),{receipts,result},situation+' attempt '+attempts)
+}
+console.log('Recovery: five receiving desk scenarios agree before and after two attempts.')

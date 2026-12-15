@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benwolf21/technical-support-portfolio
-          ref: a5adbfdf5778304a06b2a0412589471a7a52f60b
+          ref: 53621648613a52db5573992e6757c294b03b84aa
           path: technical-support-portfolio
           persist-credentials: false
           sparse-checkout: |

@@ -67,6 +67,29 @@ test('step through each request and switch languages without losing the investig
         await fit()
       }
     }
+    await page.locator('#language').press('Enter')
+    await page.waitForSelector('html[lang=fr]')
+    await page.locator('#challenge').press('Enter')
+    const status=page.locator('#outcome')
+    const run=()=>page.locator('#recover').press('Enter')
+    for(const [situation,pattern] of [['late',/déjà/],['wrong',/Nord/],['owned',/pris en charge/],['closed',/clôturée/],['waiting',/une seule fois/]]){
+      await page.selectOption('#situation',situation)
+      await run()
+      assert.match(await status.innerText(),pattern)
+      await fit()
+    }
+    await page.locator('#language').press('Enter')
+    await page.waitForSelector('html[lang=en]')
+    assert.match(await status.innerText(),/arrived once/)
+    await run()
+    assert.match(await status.innerText(),/Nothing was sent/)
+    assert.equal(await page.locator('#receipts li').count(),5)
+    await page.click('#restart')
+    assert.equal(await page.locator('#receipts .attention').innerText(),'43 · No receipt')
+    await page.selectOption('#situation','wrong')
+    await run()
+    assert.match(await status.innerText(),/North has #43/)
+    await fit()
     assert.deepEqual(errors,[])
     await page.close()
   }

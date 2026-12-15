@@ -1,6 +1,19 @@
-import {initial, replay} from './replay.mjs'
+import {initial, replay, situations, recover} from './replay.mjs'
 
 const en = {
+  challenge:'Can you get #43 to the right team without sending it twice?',
+  mission:'The South team should receive all five requests. The original file left out #43. Check what happened since then before sending it again. This practice run stays in your browser.',
+  scenario:'What changed?', received:'Who received each request?',
+  situations:['Still waiting','Arrived late','Went to North','Someone took it','Request closed'],
+  North:'North', South:'South', absent:'No receipt',
+  run:'Check and restore #43', again:'Check again', restart:'Start over',
+  proof:'See the delivery checks on GitHub ↗',
+  start:'Choose a situation, then check whether #43 still needs to be sent.',
+  restored:'South received #43. All five requests arrived once. Check again to see what a second attempt does.',
+  'already received':'South already has #43. Nothing was sent. Five requests, five receipts.',
+  'hold for review':'Stop here. There are five receipts, but North has #43. Confirm ownership with both teams before moving it.',
+  owned:'Someone already took #43. Ask them to confirm the handoff before sending another copy.',
+  closed:'The request closed after the export. Check the resolution before assigning more work.',
   label:'Software testing · Fictional example', title:'Why was request #43 left out?',
   intro:'Imagine you’re handing over five requests for help to the next shift. The app copies two at a time.',
   story:[
@@ -31,6 +44,19 @@ const en = {
   guide:'Run the HTTP and SQL checks ↗', queue:'Try support triage →'
 }
 const fr = {
+  challenge:'Comment transmettre la demande nº 43 à la bonne équipe sans doublon ?',
+  mission:'L’équipe Sud doit recevoir les cinq demandes. Le fichier initial a omis la nº 43. Vérifiez ce qui a changé depuis avant de la renvoyer. Cet exercice se déroule dans votre navigateur.',
+  scenario:'Qu’est-ce qui a changé ?', received:'Qui a reçu chaque demande ?',
+  situations:['En attente','Arrivée en retard','Envoyée au Nord','Déjà attribuée','Demande close'],
+  North:'Nord', South:'Sud', absent:'Aucun reçu',
+  run:'Vérifier et rétablir la nº 43', again:'Vérifier à nouveau', restart:'Recommencer',
+  proof:'Voir les contrôles de réception sur GitHub ↗',
+  start:'Choisissez une situation et vérifiez si la demande nº 43 doit encore être envoyée.',
+  restored:'Le Sud a reçu la nº 43. Les cinq demandes sont arrivées une seule fois. Vérifiez à nouveau pour voir ce qui se passe au deuxième essai.',
+  'already received':'Le Sud a déjà la nº 43. Aucun nouvel envoi. Cinq demandes, cinq reçus.',
+  'hold for review':'Suspendez l’envoi. Il y a cinq reçus, mais le Nord a reçu la nº 43. Vérifiez avec les deux équipes qui doit la traiter.',
+  owned:'Quelqu’un a déjà pris en charge la nº 43. Demandez à cette personne de confirmer la réception avant tout nouvel envoi.',
+  closed:'La demande a été clôturée après l’export. Vérifiez la résolution avant de réattribuer le travail.',
   label:'Test logiciel · Exemple fictif', title:'Pourquoi la demande nº 43 manque-t-elle ?',
   intro:'Imaginez que vous passez le relais à l’équipe suivante. Elle doit recevoir cinq demandes d’aide. L’application les copie deux par deux.',
   story:[
@@ -102,6 +128,24 @@ function panel(t, closed, snapshot) {
   return card
 }
 
+let attempts=0
+function showRecovery(t){
+  const scenario=el('situation').value
+  const {receipts,result}=recover(scenario,attempts)
+  for(const key of ['challenge','mission','scenario','received','restart','proof'])el(key).textContent=t[key]
+  Array.from(el('situation').options).forEach((option,i)=>{option.textContent=t.situations[i]})
+  el('receipts').replaceChildren(...initial.map(id=>{
+    const team=receipts.find(([ticket])=>ticket===id)?.[1]
+    return node('li',id+' · '+(team?t[team]:t.absent),team==='South'?'':'attention')
+  }))
+  el('recover').textContent=attempts?t.again:t.run
+  el('outcome').textContent=t[result==='check current assignment'?scenario:result||'start']
+}
+situations.forEach(id=>el('situation').add(new Option(id,id)))
+el('situation').onchange=()=>{attempts=0;render()}
+el('recover').onclick=()=>{attempts=Math.min(2,attempts+1);render()}
+el('restart').onclick=()=>{attempts=0;el('situation').value='waiting';render()}
+
 function render() {
   const french = location.hash === '#fr'
   const t = french ? fr : en
@@ -112,6 +156,7 @@ function render() {
   el('queue').href = french ? '../queue/#fr' : '../queue/'
   Object.assign(el('language'), french ? {lang:'en', textContent:'English', href:'#en'} : {lang:'fr', textContent:'Français', href:'#fr'})
   showStory(t)
+  showRecovery(t)
   for (const key of ['label','title','intro','experiment','tutorial','when','key','handoff','customer','engineering','guide','queue']) el(key).textContent = t[key]
   const [missing] = replay(closed).missing
   el('reply').textContent = t.reply(closed, missing)

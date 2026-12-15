@@ -48,3 +48,12 @@ footer a{text-decoration:underline}
   #story figure{grid-column:1/-1}
   #story h2{font-size:1.35rem}
 }
+#recovery{border:1px solid #adc7bd;border-radius:16px;background:#eef5ed;padding:1rem clamp(.9rem,3vw,1.7rem)}
+#recovery summary{font-size:1.15rem}
+#situation{max-width:100%;padding-inline:.5rem}
+#receipts{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}
+#receipts li{background:#fff;border:1px solid #9db7ad;padding:.4rem .65rem;border-radius:8px;font-variant-numeric:tabular-nums}
+#receipts .attention{background:#fff1db;color:#80300f;border-color:#bd7139}
+#recover{background:#154d45;color:white}
+#outcome{font-weight:600}
+#recovery a{text-decoration:underline}

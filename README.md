@@ -25,7 +25,7 @@ With Git, Python 3.9+ and Node.js 22+ available, start in an empty directory. Th
 ```sh
 git clone --depth 1 https://github.com/benwolf21/benwolf21.github.io.git site
 git clone https://github.com/benwolf21/technical-support-portfolio.git
-git -C technical-support-portfolio checkout --detach a5adbfdf5778304a06b2a0412589471a7a52f60b
+git -C technical-support-portfolio checkout --detach 53621648613a52db5573992e6757c294b03b84aa
 python3 -B -S site/qa/verify.py
 ```
 
@@ -44,6 +44,8 @@ The [Playwright checks](qa/browser.mjs) start with a supervised shift recommenda
 | [Contact import](https://benwolf21.github.io/imports/#fr) | At 320 px, compare the CSV before and after a swap, switch languages, correct the assignments and reset. |
 
 The [import review](https://benwolf21.github.io/imports/) keeps one row per original ticket in the download. A blank recipient with `export_rows=0` flags a missing destination. Names separated by `|` indicate multiple recipients. A single match can still be wrong. Compare the `ticket`, `export_rows` and `finding` columns with the [SQL exercise](https://github.com/benwolf21/technical-support-portfolio/blob/main/implementation/ticket-import.md). Switching languages preserves the contact IDs so the exports can be compared directly.
+
+In [the missing request exercise](https://benwolf21.github.io/pagination/), open the question about sending #43 twice. Try **Went to North**. All five requests arrived, but one went to the wrong team. Switch to **Still waiting** and run the check twice. The second attempt leaves the five receipts unchanged. The comparison above checks the displayed delivery data against the [local recovery exercise](https://github.com/benwolf21/technical-support-portfolio/tree/main/pagination#can-the-next-shift-recover-just-the-missing-request) in five situations.
 
 To repeat just the import comparison after the setup above, run `python3 qa/import_parity.py` from the site repository.
 
