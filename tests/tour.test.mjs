@@ -224,3 +224,10 @@ test('Work Hours never accepts the first 18 characters of a longer entry',async(
     }
   }
 })
+
+test('both French bakery links request a localized first visit', () => {
+  for (const [html, expected] of [[page, ['']], [read('fr.html'), ['?lang=fr', '?lang=fr']]]) {
+    const links = [...html.matchAll(/href="https:\/\/benwolf21\.github\.io\/bakery-orders\/([^"]*)"/g)]
+    assert.deepEqual(links.map(match => match[1]), expected)
+  }
+})
