@@ -1,5 +1,6 @@
 """Compare the site's fictional cases with the independent support repository."""
 import argparse
+from contextlib import closing
 from itertools import product
 import json
 from pathlib import Path
@@ -71,6 +72,29 @@ def accounts():
     return members, cases
 
 
+def recovery_cases():
+    sys.path.insert(0, str(SUPPORT / "pagination"))
+    try:
+        module = runpy.run_path(str(SUPPORT / "pagination/recovery.py"))
+    finally:
+        sys.path.pop(0)
+    trace, _ = module["replay"](False)
+    changes = {
+        "waiting": "",
+        "late": "INSERT INTO receipts VALUES (43, 'South')",
+        "wrong": "INSERT INTO receipts VALUES (43, 'North')",
+        "owned": "UPDATE current_state SET owner='Ana' WHERE ticket=43",
+        "closed": "UPDATE current_state SET open=0 WHERE ticket=43",
+    }
+    for situation, sql in changes.items():
+        with closing(module["destination"](trace)) as db:
+            db.executescript(sql)
+            for attempts in range(3):
+                result = module["recover"](db, 43) if attempts else None
+                receipts = db.execute("SELECT * FROM receipts ORDER BY ticket").fetchall()
+                yield dict(situation=situation, attempts=attempts, result=result, receipts=receipts)
+
+
 def export_cases():
     replay = runpy.run_path(str(SUPPORT / "pagination/replay.py"))["replay"]
     for closed, frozen in product((41, None), (True, False)):
@@ -87,7 +111,7 @@ if __name__ == "__main__":
     if not (SUPPORT / "adoption/review.py").is_file():
         parser.error("Place technical-support-portfolio beside the site checkout. See README.md.")
     roster, cases = accounts()
-    reference = dict(promises=list(promise_cases()), queue=list(queue_cases()), roster=roster, accounts=cases, exports=list(export_cases()))
+    reference = dict(recovery=list(recovery_cases()), promises=list(promise_cases()), queue=list(queue_cases()), roster=roster, accounts=cases, exports=list(export_cases()))
     subprocess.run(["node", "qa/reference-check.mjs"], cwd=SITE, input=json.dumps(reference),
                    text=True, check=True, timeout=30)
     import_parity.check(options.with_cli)

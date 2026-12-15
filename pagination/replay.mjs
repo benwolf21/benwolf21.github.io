@@ -17,3 +17,23 @@ export function replay(closed = 41, snapshot = false) {
   const missing = initial.filter(id => !exported.includes(id))
   return {pages, exported, missing}
 }
+
+// The original export skipped #43. A receipt is evidence of arrival, not a reply.
+export const situations=['waiting','late','wrong','owned','closed']
+export function recover(situation, attempts=0){
+  if(!situations.includes(situation) || ![0,1,2].includes(attempts))throw new RangeError('Unknown recovery step')
+  const receipts=replay(41).exported.map(id=>[id,'South'])
+  if(situation==='late')receipts.push([43,'South'])
+  if(situation==='wrong')receipts.push([43,'North'])
+  let result=null
+  for(let n=0;n<attempts;n++){
+    const receipt=receipts.find(([id])=>id===43)
+    if(receipt)result=receipt[1]==='South'?'already received':'hold for review'
+    else if(['owned','closed'].includes(situation))result='check current assignment'
+    else{
+      receipts.push([43,'South'])
+      result='restored'
+    }
+  }
+  return {result,receipts:receipts.sort(([a],[b])=>a-b)}
+}
