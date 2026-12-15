@@ -7,7 +7,7 @@ const en={
   amount:'Balance on screen',start:'Waiting for a choice',none:'No payment request',method:'Method sent',
   cancel:['The old app sent “','” as a payment method. The fix sends no request and keeps the $6 balance.'],
   cash:['Choosing “','” sends one $6 request in both versions. The request uses the method Cash in every menu language.'],
-  save:'Download the QA report (.txt)',hint:'Includes your selection, the steps to repeat it and results for all four menus.',
+  replay:'Reopen this comparison',save:'Download the QA report (.txt)',hint:'Includes a link to this result, the steps to repeat it and results for all four menus.',
   selected:'Your selection',steps:'How to reproduce',expected:'Expected behavior',observed:'Captured requests',
   setup:'Open the payment menu on a fictional $6 order for two baguettes. Select the indicated button. Start with a fresh order for each test.',
   rule:'Cancel should send no request and leave $6 due. Cash should send one $6 request with method Cash.',
@@ -25,7 +25,7 @@ const fr={
   amount:'Solde à l’écran',start:'En attente de votre choix',none:'Aucune demande de paiement',method:'Mode envoyé',
   cancel:['L’ancienne version envoyait « ',' » comme mode de paiement. Après la correction, aucune demande ne part et les 6 $ restent dus.'],
   cash:['Le bouton « ',' » déclenche une demande de 6 $ dans les deux versions. Le mode de paiement envoyé reste Cash dans les quatre langues.'],
-  save:'Télécharger le rapport de test (.txt)',hint:'Le rapport reprend votre choix, les étapes du test et les résultats des quatre menus.',
+  replay:'Revoir cette comparaison',save:'Télécharger le rapport de test (.txt)',hint:'Le rapport contient un lien vers ce résultat, les étapes du test et les résultats des quatre menus.',
   selected:'Votre choix',steps:'Comment reproduire le problème',expected:'Résultat attendu',observed:'Requêtes observées',
   setup:'Ouvrez le menu de paiement pour une commande fictive de deux baguettes à 6 $. Choisissez le bouton indiqué. Utilisez une nouvelle commande pour chaque test.',
   rule:'Annuler doit laisser 6 $ à payer sans envoyer de requête. Espèces doit envoyer une seule demande de 6 $ avec le mode Cash.',
@@ -39,19 +39,34 @@ const fr={
 const get=id=>document.getElementById(id)
 let choice=null
 const menu=get('locale')
-menu.value=location.hash==='#fr'?'fr':'en'
+// Only the page language, cashier menu and simulated action belong in the replay.
+function fragment(lang){
+  if(!choice && menu.value===lang)return '#'+lang
+  return '#'+lang+'-'+menu.value+(choice?'-'+choice.toLowerCase():'')
+}
+function restore(){
+  const [,lang='en',locale=lang,action]=location.hash.match(/^#(en|fr)(?:-(en|fr|es|fa)(?:-(cancel|cash))?)?$/)||[]
+  menu.value=locale
+  choice=action==='cancel'?'Cancel':action==='cash'?'Cash':null
+  render(lang)
+}
+function update(){
+  const lang=document.documentElement.lang
+  history.replaceState(null,'',fragment(lang))
+  render(lang)
+}
 function node(tag,text){
   const el=document.createElement(tag)
   el.textContent=text
   return el
 }
-function render(){
-  const french=location.hash==='#fr',t=french?fr:en
+function render(lang){
+  const french=lang==='fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
   document.title=t.heading+' · Bakery Orders'
   document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
-  Object.assign(get('language'),french?{lang:'en',href:'#en',textContent:'English'}:{lang:'fr',href:'#fr',textContent:'Français'})
-  for(const id of ['label','heading','intro','picker','counter','reply','scope','save','hint','case','fix','proof'])get(id).textContent=t[id]
+  Object.assign(get('language'),french?{lang:'en',href:fragment('en'),textContent:'English'}:{lang:'fr',href:fragment('fr'),textContent:'Français'})
+  for(const id of ['label','heading','intro','picker','counter','reply','scope','replay','save','hint','case','fix','proof'])get(id).textContent=t[id]
   const sample=cases.filter(row=>row.lang===menu.value)
   for(const key of ['Cancel','Cash']){
     const button=get(key)
@@ -77,6 +92,8 @@ function render(){
   }
   get('report').hidden=!choice
   if(choice){
+    get('replay').href=location.origin+location.pathname+fragment(lang)
+    get('replay').append(french?' (nouvel onglet)':' (new tab)')
     const [lead,end]=t[choice.toLowerCase()]
     const label=node('bdi',sample.find(row=>row.choice===choice).label)
     label.lang=menu.value
@@ -85,7 +102,7 @@ function render(){
 }
 
 function report(t){
-  const lines=[t.label,t.heading,t.warning,t.scope,'',t.steps,t.setup,
+  const lines=[t.label,t.heading,t.warning,t.scope,'',t.replay,get('replay').href,'',t.steps,t.setup,
     t.selected+' · '+menu.selectedOptions[0].textContent+' · '+get(choice).textContent,
     '',t.expected,t.rule,'',t.observed,get('reason').textContent,'',t.languages]
   for(const option of menu.options){
@@ -110,7 +127,7 @@ get('save').onclick=()=>{
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
-for(const key of ['Cancel','Cash'])get(key).onclick=()=>{choice=key;render()}
-menu.onchange=render
-window.addEventListener('hashchange',render)
-render()
+for(const key of ['Cancel','Cash'])get(key).onclick=()=>{choice=key;update()}
+menu.onchange=update
+window.addEventListener('hashchange',restore)
+restore()
