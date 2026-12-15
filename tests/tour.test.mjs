@@ -28,16 +28,19 @@ test('both tour tracks match the transcript and use the same cue boundaries', ()
   assert.deepEqual(check('en','assets/tour.vtt'),check('fr','assets/tour.fr.vtt'))
 })
 
-test('both homepages expose the same six studies in the same order',()=>{
- const paths=html=>Array.from(html.matchAll(/<article>.*?href="([^"]+)"/g),match=>match[1])
+test('both homepages show three projects and keep nine practice links together',()=>{
+ const paths=html=>Array.from(html.split('<details>')[1].split('</details>')[0].matchAll(/<li>.*?href="([^"]+)"/g),match=>match[1])
  const fr=read('fr.html')
- assert.equal(paths(page).length,6)
+ assert.equal(paths(page).length,9)
  assert.deepEqual(paths(page).map(path=>path.split('#')[0]),paths(fr).map(path=>path.split('#')[0]))
  for(const html of [page,fr]){
    assert.ok(paths(html).includes(html===fr?'shifts/#fr':'shifts/'))
    assert.ok(read('shifts/index.html').includes('https://github.com/benwolf21/work-hours/pull/1'))
    assert.ok(paths(html).includes(html===fr?'imports/#fr':'imports/'))
-   assert.equal(new Set(paths(html)).size,6)
+   assert.equal(new Set(paths(html)).size,9)
+   assert.deepEqual([...html.matchAll(/<h2>([^<]+)<\/h2>/g)].map(m=>m[1]),['Bakery Orders','Work Hours','Convert Flower'])
+   assert.ok(paths(html).includes(html===fr?'counter/#fr-5':'counter/#en-5'))
+   assert.ok(html.includes('href="home.css"'))
  }
  assert.ok(fr.includes('href="pilot/#fr"'))
  assert.ok(page.includes('href="counter/"'))
@@ -228,8 +231,8 @@ test('Work Hours never accepts the first 18 characters of a longer entry',async(
   }
 })
 
-test('both French bakery links request a localized first visit', () => {
-  for (const [html, expected] of [[page, ['']], [read('fr.html'), ['?lang=fr', '?lang=fr']]]) {
+test('each homepage has one localized Bakery Orders demo link', () => {
+  for (const [html, expected] of [[page, ['']], [read('fr.html'), ['?lang=fr']]]) {
     const links = [...html.matchAll(/href="https:\/\/benwolf21\.github\.io\/bakery-orders\/([^"]*)"/g)]
     assert.deepEqual(links.map(match => match[1]), expected)
   }
