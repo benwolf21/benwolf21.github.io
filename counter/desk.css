@@ -39,3 +39,5 @@ summary{padding:11px 0}
 footer{margin:24px 0 50px}
 footer a{display:inline-block;margin:0 20px 10px 0}
 @media(max-width:800px){.desk{grid-template-columns:1fr}header{margin-bottom:24px}#cases button{padding:8px 10px}table,th{font-size:13px}body{font-size:16px}}
+.inscription{background:#fff1d8;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.inscription p{margin:.3rem 0;font-weight:600}
