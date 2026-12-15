@@ -18,3 +18,12 @@ export function review(members, team='All') {
   const count = state => rows.filter(m => m.state === state).length
   return {rows,totals,active,retained:count('retained'),new:count('new'),lapsed:count('lapsed')}
 }
+
+// The team's target and each person's need for a check-in are separate questions.
+export function followUp(members, team, simulated) {
+  if (!teams.includes(team)) throw new Error('Choose one team')
+  const {rows} = review(members,team)
+  const checkIn = rows.filter(m => !simulated.has(m.id)).map(m => m.id)
+  const count = rows.length - checkIn.length
+  return {count,met:count >= (team === 'North' ? 3 : 4),checkIn}
+}

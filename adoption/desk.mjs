@@ -1,4 +1,4 @@
-import {teams,review} from './review.mjs'
+import {teams,review,followUp} from './review.mjs'
 
 const en = {
   label:'Customer success · Fictional support desk', title:'More handoffs. Fewer people using the tool.',
@@ -18,6 +18,8 @@ const en = {
   northGoal:'Nov 23 review · Check for at least 3 of 4 active seats in North during Nov 16–22 UTC.',
   southGoal:'Nov 23 review · Check whether all 4 seats in South stayed active during Nov 16–22 UTC.',
   simulate:'Try a scenario. Which seats completed a handoff in week 3?',
+  check:'Ask who had a case to pass on before recommending training. Check in with ',
+  allActive:'Everyone completed a handoff. Check again next week to see if it lasts.',
   yes:'Target met', no:'Below target', download:'Download review (.txt)', hint:'Includes the selected evidence and action plan. Simulated results stay out of the file.',
   guide:'Inspect the SQL and source data ↗', queue:'Work the support queue →',
   error:'The full eight-seat record is unavailable. Reload to retry or check the source data below.'
@@ -40,6 +42,8 @@ const fr = {
   northGoal:'Bilan du 23 novembre · Vérifier si au moins 3 comptes sur 4 ont été actifs au Nord du 16 au 22 novembre en UTC.',
   southGoal:'Bilan du 23 novembre · Vérifier si les 4 comptes du Sud sont restés actifs du 16 au 22 novembre en UTC.',
   simulate:'Simulation. Quels comptes ont effectué un transfert en troisième semaine ?',
+  check:'Avant de proposer une formation, vérifiez qui avait une demande à transférer. Faites le point avec ',
+  allActive:'Tout le monde a effectué un transfert. Refaites le point la semaine prochaine pour voir si cette activité se maintient.',
   yes:'Objectif atteint', no:'Sous l’objectif', download:'Télécharger le bilan (.txt)', hint:'Le fichier contient les données sélectionnées et le plan de suivi. Les résultats simulés en sont exclus.',
   guide:'Examiner la requête SQL et les données ↗', queue:'Trier les demandes →',
   error:'Les données des huit comptes sont incomplètes ou indisponibles. Rechargez la page ou consultez les données ci-dessous.'
@@ -69,7 +73,7 @@ function render(){
   el('error').hidden = !failed
   if(!members || failed) return
   el('dashboard').hidden = false
-  for(const key of [...scopes,'evidence','definition','seat','week1','week2','change','next','owner','simulate','download','hint']) el(key).textContent=t[key]
+  for(const key of [...scopes,'evidence','definition','seat','week1','week2','change','next','owner','download','hint']) el(key).textContent=t[key]
   el('controls').setAttribute('aria-label',t.controls)
   scopes.forEach(key => el(key).setAttribute('aria-pressed',String(scope === key)))
   const data = review(members,scope)
@@ -102,35 +106,44 @@ function render(){
     row.append(activity)
     return row
   }))
-  const south = scope === 'South'
-  const target = south ? 4 : 3
-  const team = south ? 'South' : 'North'
-  const seats = members.filter(m => m.team === team)
-  el('ask').textContent = south ? t.southAsk : t.northAsk
-  el('goal').textContent = south ? t.southGoal : t.northGoal
-  const update = () => {
-    const count = seats.filter(m => simulated.has(m.id)).length
-    el('result').textContent = t[team]+' · '+count+' / 4 · '+(count >= target ? t.yes : t.no)
-  }
-  el('checks').replaceChildren(...seats.map(({id}) => {
-    const label = node('label'), input = node('input')
-    input.type = 'checkbox'
-    input.checked = simulated.has(id)
-    input.onchange = () => {
-      if(input.checked) simulated.add(id)
-      else simulated.delete(id)
-      update()
+  const plans = scope === 'All' ? teams : [scope]
+  const notes = []
+  el('plans').replaceChildren(...plans.map(team => {
+    const block = el('teamPlan').content.cloneNode(true)
+    const ask = team === 'South' ? t.southAsk : t.northAsk
+    const goal = team === 'South' ? t.southGoal : t.northGoal
+    notes.push(t[team],ask,goal,'')
+    block.querySelector('h3').textContent = t[team]
+    block.querySelector('.ask').textContent = ask
+    block.querySelector('.goal').textContent = goal
+    block.querySelector('legend').textContent = t[team]+' · '+t.simulate
+    const result = block.querySelector('.result')
+    const update = () => {
+      const {count,met,checkIn} = followUp(members,team,simulated)
+      result.replaceChildren(node('strong',t[team]+' · '+count+' / 4 · '+(met ? t.yes : t.no)),
+        node('span',checkIn.length ? t.check+checkIn.join(', ')+'.' : t.allActive))
     }
-    label.append(input,id)
-    return label
+    for(const {id} of members.filter(m => m.team === team)){
+      const label = node('label'), input = node('input')
+      input.type = 'checkbox'
+      input.checked = simulated.has(id)
+      input.onchange = () => {
+        if(input.checked) simulated.add(id)
+        else simulated.delete(id)
+        update()
+      }
+      label.append(input,id)
+      block.querySelector('.checks').append(label)
+    }
+    update()
+    return block
   }))
-  update()
   el('download').onclick = () => {
     const lines = [t.label+' · '+t[scope],t.definition,'',
       ...Object.entries(metrics).map(([key,value]) => t[key]+'  '+value),
       t.finding[scope],'',[t.seat,t.week1,t.week2,t.change].join('\t'),
       ...data.rows.map(m => [m.id,m.week1,m.week2,names[m.state]].join('\t')),
-      '',t.owner,el('ask').textContent,el('goal').textContent,'',el('guide').href]
+      '',t.owner,...notes,el('guide').href]
     const link = node('a')
     link.download = 'adoption-'+scope.toLowerCase()+'-'+lang+'.txt'
     link.href = URL.createObjectURL(new Blob([lines.join('\n')+'\n'], {type:'text/plain;charset=utf-8'}))
