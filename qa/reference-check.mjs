@@ -1,6 +1,7 @@
 // Consume the same modules used on the published pages. See qa/verify.py.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {checkPromise} from '../queue/promise.mjs'
 import {snapshot} from '../queue/review.mjs'
 import {review} from '../adoption/review.mjs'
 import {replay} from '../pagination/replay.mjs'
@@ -13,6 +14,13 @@ for (const {minute, handled, expected} of reference.queue) {
   assert.deepEqual(actual, expected, 'Queue at minute '+minute+' after replies to '+JSON.stringify(handled))
 }
 console.log('Queue: priority, wait start, deadline and warning agree for 64 combinations.')
+
+assert.equal(reference.promises.length,60)
+for(const {shift,now,reply,visible,state} of reference.promises){
+  assert.deepEqual(checkPromise(now,reply),{state,visible},
+    'Promise at '+shift+' reviewed at '+now+' with update '+reply)
+}
+console.log('Follow-up status and visible reply time agree with SQL for 60 histories.')
 
 const {members} = JSON.parse(readFileSync(new URL('../adoption/data.json', import.meta.url), 'utf8'))
 assert.deepEqual(members, reference.roster, 'Weekly totals for each seat must match the original events')

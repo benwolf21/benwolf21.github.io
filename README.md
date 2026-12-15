@@ -16,6 +16,7 @@ The [comparison test](qa/verify.py) runs the same JavaScript that powers the exe
 | --- | --- |
 | [Find a missing request](https://benwolf21.github.io/pagination/) | Does the website show exactly what the local server returned on each page, including the skipped request? |
 | [Prioritize replies](https://benwolf21.github.io/queue/) | Do the order, time remaining and warning match the database for both times and every combination of replies? |
+| [Keep a promise](https://benwolf21.github.io/queue/) | Simulate a reply to T-41. Compare the promised update with the 10:15 deadline. The browser and [SQL review](https://github.com/benwolf21/technical-support-portfolio/blob/main/sql/promises.sql) must agree across both shifts, five review times and six possible update histories. |
 | [Check an import](https://benwolf21.github.io/imports/) | Do all 81 ticket findings match the approved recipients across 27 possible assignments? |
 | [Review adoption](https://benwolf21.github.io/adoption/) | Do both teams’ counts agree for the published example and all 256 ways four people can use the tool over two weeks? |
 
@@ -24,7 +25,7 @@ With Git, Python 3.9+ and Node.js 22+ available, start in an empty directory. Th
 ```sh
 git clone --depth 1 https://github.com/benwolf21/benwolf21.github.io.git site
 git clone https://github.com/benwolf21/technical-support-portfolio.git
-git -C technical-support-portfolio checkout --detach 1561e75156c307a25ab9315dd3823d145c64514e
+git -C technical-support-portfolio checkout --detach a5adbfdf5778304a06b2a0412589471a7a52f60b
 python3 -B -S site/qa/verify.py
 ```
 

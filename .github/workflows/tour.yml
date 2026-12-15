@@ -31,11 +31,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: benwolf21/technical-support-portfolio
-          ref: 1561e75156c307a25ab9315dd3823d145c64514e
+          ref: a5adbfdf5778304a06b2a0412589471a7a52f60b
           path: technical-support-portfolio
           persist-credentials: false
           sparse-checkout: |
             implementation/queue_review.py
+            implementation/promises.py
             sql
             adoption
             pagination

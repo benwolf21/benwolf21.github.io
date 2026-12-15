@@ -33,11 +33,25 @@
 <p id="explanation"></p>
 <div id="response"><h3 id="draftLabel"></h3><p id="draft"></p></div>
 <div class="actions"><button id="simulate"></button><button id="back"></button></div>
+<button id="jump" hidden></button>
 </section>
 </div>
 <section id="commitments" aria-labelledby="follow">
 <h2 id="follow"></h2>
 <div role="status"><p id="none"></p><ul id="tasks"></ul></div>
+<div id="promise" hidden>
+<h3 id="promiseTitle" tabindex="-1"></h3>
+<p id="context"></p>
+<label for="asof" id="asofLabel"></label>
+<select id="asof"></select>
+<div role="status" aria-atomic="true">
+<p id="timeline"></p>
+<p id="decision" tabindex="-1"></p>
+</div>
+<button id="update"></button>
+<button id="retry"></button>
+<p><a id="evidence" href="https://github.com/benwolf21/technical-support-portfolio/blob/main/troubleshooting/unanswered.md#did-we-keep-our-promise"></a></p>
+</div>
 <button id="save"></button>
 </section>
 <p id="note"></p>
