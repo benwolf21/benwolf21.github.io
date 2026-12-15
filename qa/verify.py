@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 
 import import_parity
 
@@ -28,6 +29,27 @@ def queue_cases():
             answered = set(tickets) - {row[0] for row in pending}
             expected.extend([ticket, None, None, "answered"] for ticket in sorted(answered))
             yield dict(minute=minute, handled=handled, expected=expected)
+
+
+def promise_cases():
+    # The reference script imports its sibling queue_review module.
+    sys.path.insert(0, str(SUPPORT / "implementation"))
+    try:
+        module = runpy.run_path(str(SUPPORT / "implementation/promises.py"))
+    finally:
+        sys.path.pop(0)
+    midnight = module["utc"]("00:00")
+    for shift, now, reply in product((600, 601), range(614, 619), [None, *range(614, 619)]):
+        events = [("T-41", 5, midnight + 60 * shift, "public_reply"),
+                  ("T-41", 6, midnight + 60 * 608, "internal")]
+        links = []
+        if reply is not None:
+            events.append(("T-41", 7, midnight + 60 * reply, "public_reply"))
+            links.append(("T-41", 5, 7))
+        promises = [("T-41", 5, midnight + 60 * 615)]
+        [row] = module["followups"](events, promises, links, midnight + 60 * now)
+        visible = None if row[3] is None else (row[3] - midnight) // 60
+        yield dict(shift=shift, now=now, reply=reply, visible=visible, state=row[4])
 
 
 def accounts():
@@ -65,7 +87,7 @@ if __name__ == "__main__":
     if not (SUPPORT / "adoption/review.py").is_file():
         parser.error("Place technical-support-portfolio beside the site checkout. See README.md.")
     roster, cases = accounts()
-    reference = dict(queue=list(queue_cases()), roster=roster, accounts=cases, exports=list(export_cases()))
+    reference = dict(promises=list(promise_cases()), queue=list(queue_cases()), roster=roster, accounts=cases, exports=list(export_cases()))
     subprocess.run(["node", "qa/reference-check.mjs"], cwd=SITE, input=json.dumps(reference),
                    text=True, check=True, timeout=30)
     import_parity.check(options.with_cli)

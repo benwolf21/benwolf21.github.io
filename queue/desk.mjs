@@ -1,3 +1,4 @@
+import {setupPromise} from './promise.mjs'
 import {english,french as frenchMessages} from './messages.mjs'
 import {snapshot,clock} from './review.mjs'
 
@@ -6,7 +7,7 @@ const en={
   label:'Technical support · Fictional shift', title:'Who needs a reply first?',
   intro:'The team aims to reply within 60 minutes. A follow-up, an automatic receipt or an internal note can make an old request look new. Select a ticket to trace the wait.',
   when:'Queue at', reset:'Reset exercise', simulate:'Simulate a public reply', undo:'Undo simulated reply',
-  note:'No messages are sent. Switching times clears simulated replies. Compare T-43 at 10:00 and 10:01 to see what the next agent would find.',
+  note:'No messages are sent. Changing the queue time at the top clears simulated replies. Compare T-43 at 10:00 and 10:01 to see what the next agent would find.',
   guide:'Read the customer replies ↗', sql:'Inspect the SQL ↗', support:'Another case in English and French ↗',
   customer:'Customer message',automatic:'Automatic receipt',internal:'Internal note',reply:'Agent replied',simulated:'Simulated reply',
   summary:(n,id)=>n?n+' waiting · '+id+' first':'No replies pending',
@@ -21,7 +22,7 @@ const fr={
   label:'Assistance technique · Simulation', title:'À qui répondre en premier ?',
   intro:'L’équipe vise une réponse en 60 minutes. Une relance, un accusé de réception automatique ou une note interne peut masquer une longue attente. Sélectionnez un ticket pour consulter son historique.',
   when:'File à',reset:'Réinitialiser',simulate:'Simuler une réponse au client',undo:'Annuler la réponse simulée',
-  note:'Aucun message ne sera envoyé. Changer d’heure efface les réponses simulées. Comparez le ticket T-43 à 10 h et à 10 h 01 pour voir ce que trouvera la personne qui prend la relève.',
+  note:'Aucun message ne sera envoyé. Changer l’heure de la file en haut de page efface les réponses simulées. Comparez le ticket T-43 à 10 h et à 10 h 01 pour voir ce que trouvera la personne qui prend la relève.',
   guide:'Lire les réponses aux clients ↗',sql:'Consulter la requête SQL ↗',support:'Autre cas en français et en anglais ↗',
   customer:'Message du client',automatic:'Accusé de réception automatique',internal:'Note interne',reply:'Réponse de l’équipe',simulated:'Réponse simulée',
   summary:(n,id)=>n?n+' en attente · '+id+' en premier':'Aucune réponse en attente',
@@ -34,6 +35,7 @@ const fr={
 
 const el=id=>document.getElementById(id)
 const handled=new Set()
+const promise=setupPromise()
 let selected='T-41'
 function render(){
   const french=location.hash==='#fr',t=french?fr:en
@@ -69,6 +71,10 @@ function render(){
   el('draftLabel').textContent=handled.has(selected)?copy.sent:copy.draft
   el('draft').textContent=draft||''
   el('response').hidden=!pending.some(row=>row.id===selected)&&!handled.has(selected)
+  const active=handled.has('T-41')
+  promise.show(active,french)
+  el('jump').hidden=!active||selected!=='T-41'
+  el('jump').textContent=french?'Vérifier la promesse de 10 h 15 ↓':'Check the 10:15 promise ↓'
   const replies=rows.filter(row=>handled.has(row.id))
   for(const key of ['follow','save','none'])el(key).textContent=copy[key]
   el('none').hidden=replies.length>0
@@ -81,8 +87,9 @@ function render(){
   el('save').onclick=()=>{
     const lines=[t.label,clock(now)+' UTC',el('summary').textContent]
     for(const row of pending)lines.push(row.id+' · '+t.status[row.state](row.left)+' · '+copy.cases[row.id][0])
-    lines.push('',copy.follow,...(tasks.length?tasks:[copy.none]))
+    lines.push('',copy.follow+' · '+clock(now)+' UTC',...(tasks.length?tasks:[copy.none]))
     for(const {id} of replies)lines.push('',id+' · '+copy.sent,copy.cases[id][1])
+    lines.push(...promise.lines())
     const link=document.createElement('a')
     link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}))
     link.download='queue-'+document.documentElement.lang+'.txt'
@@ -107,6 +114,7 @@ function returnToTicket(){
   ticket.focus({preventScroll:true})
   ticket.scrollIntoView({block:'center'})
 }
+el('jump').onclick=()=>el('promiseTitle').focus()
 el('back').onclick=returnToTicket
 document.querySelector('.detail').onkeydown=event=>{
   if(event.key==='Escape')returnToTicket()
