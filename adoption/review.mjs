@@ -20,10 +20,12 @@ export function review(members, team='All') {
 }
 
 // The team's target and each person's need for a check-in are separate questions.
-export function followUp(members, team, simulated) {
+export function followUp(members, team, simulated, confirmedZero=false) {
   if (!teams.includes(team)) throw new Error('Choose one team')
   const {rows} = review(members,team)
   const checkIn = rows.filter(m => !simulated.has(m.id)).map(m => m.id)
   const count = rows.length - checkIn.length
+  if (!count && !confirmedZero) return null
+  if (count && confirmedZero) throw new Error('Active seats conflict with zero handoffs')
   return {count,met:count >= (team === 'North' ? 3 : 4),checkIn}
 }

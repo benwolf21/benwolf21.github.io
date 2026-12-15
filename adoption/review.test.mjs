@@ -38,7 +38,10 @@ test('all 256 week-three combinations keep separate targets and individual follo
     for(const team of ['North','South']){
       const ids = [1,2,3,4].map(n=>team[0]+n)
       const expected = ids.filter(id=>!done.has(id))
-      const plan = followUp(members,team,done)
+      const none = expected.length===4
+      if(none)assert.equal(followUp(members,team,done),null)
+      else assert.throws(()=>followUp(members,team,done,true),/conflict/)
+      const plan = followUp(members,team,done,none)
       assert.deepEqual(plan.checkIn,expected)
       assert.equal(plan.count,4-expected.length)
       assert.equal(plan.met,team==='South' ? !expected.length : expected.length<=1)
