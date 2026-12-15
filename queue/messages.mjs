@@ -7,8 +7,7 @@ export const english={
   cases:{
     'T-41':[
       'My report still hasn’t downloaded. Should I start another export?',
-      'I’m sorry you’ve been waiting. Please hold off on another export while I check the first one. Could you send just the export ID from the activity page? I’ll update you by 10:15 UTC, even if it’s still running.',
-      'Update by 10:15 UTC. Check the original export before suggesting a retry.'
+      'I’m sorry you’ve been waiting. Please hold off on another export while I check the first one. Could you send just the export ID from the activity page? I’ll update you by 10:15 UTC, even if it’s still running.'
     ],
     'T-42':[
       'Thanks, I tried that. The invitation still says it expired.',
@@ -35,8 +34,7 @@ export const french={
   cases:{
     'T-41':[
       'Mon rapport ne se télécharge toujours pas. Dois-je relancer l’export ?',
-      'Désolé pour cette attente. Avant de relancer l’export, laissez-moi vérifier le premier envoi. Pouvez-vous me donner uniquement l’identifiant de l’export dans l’historique des activités ? Je vous donnerai des nouvelles d’ici 10 h 15 UTC, même si l’export est encore en cours.',
-      'Donner des nouvelles avant 10:15 UTC. Vérifier le premier export avant de proposer un nouvel essai.'
+      'Désolé pour cette attente. Avant de relancer l’export, laissez-moi vérifier le premier envoi. Pouvez-vous me donner uniquement l’identifiant de l’export dans l’historique des activités ? Je vous donnerai des nouvelles d’ici 10 h 15 UTC, même si l’export est encore en cours.'
     ],
     'T-42':[
       'Merci, j’ai essayé. L’invitation est toujours indiquée comme expirée.',

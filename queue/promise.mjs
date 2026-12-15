@@ -33,9 +33,33 @@ const fr={
   evidence:'Voir la vérification dans la base de données ↗'
 }
 
+// The shift note describes only what the next agent could know at the selected time.
+export function shiftTask(now,reply,french){
+  const {state,visible}=checkPromise(now,reply)
+  const deadline=clock(due)+' UTC'
+  const delay=Math.max(0,(visible??now)-due)
+  const minutes=delay+' minute'+(delay===1?'':'s')
+  const prefix=(french?'Point à ':'As of ')+clock(now)+' UTC · '
+  if(visible!==null){
+    const sent=clock(visible)+' UTC'
+    return prefix+(french
+      ? 'Réponse reçue à '+sent+' ('+(delay?minutes+' de retard':'à temps')+'). Vérifier le premier export sans renvoyer le même message.'
+      : 'Update received at '+sent+' ('+(delay?minutes+' late':'on time')+'). Check the original export without repeating the update.')
+  }
+  if(state==='pending')return prefix+(french
+    ? 'Vérifier le premier export et répondre au plus tard à '+deadline+'.'
+    : 'Check the original export and update the customer by '+deadline+'.')
+  if(state==='due_now')return prefix+(french
+    ? 'Réponse attendue maintenant. Donner des nouvelles même si l’export est en cours.'
+    : 'Update due now. Reply even if the export is still running.')
+  return prefix+(french
+    ? 'Échéance de '+deadline+' dépassée ('+minutes+' de retard). Vérifier la conversation et répondre maintenant.'
+    : 'Update due at '+deadline+' ('+minutes+' late). Check the conversation and reply now.')
+}
+
 export function setupPromise(){
   const el=id=>document.getElementById(id)
-  let reply=null, copy=en
+  let reply=null, copy=en, task=null
   const time=el('asof')
   for(let i=614;i<=618;i++)time.add(new Option(clock(i)+' UTC',i))
   function draw(){
@@ -43,6 +67,7 @@ export function setupPromise(){
     el('timeline').textContent=visible===null?copy.note:clock(visible)+' · '+copy.received
     el('decision').textContent=copy[state]
     el('update').disabled=visible!==null
+    if(task)task.textContent='T-41 · '+shiftTask(Number(time.value),reply,copy===fr)
   }
   function reset(){
     reply=null
@@ -58,11 +83,12 @@ export function setupPromise(){
   el('retry').onclick=reset
   reset()
   return {
-    show(active,french){
-      el('promise').hidden=!active
+    show(item,french){
+      task=item
+      el('promise').hidden=!task
       copy=french?fr:en
       for(const key of ['promiseTitle','context','asofLabel','update','retry','evidence'])el(key).textContent=copy[key]
-      if(active)draw()
+      if(task)draw()
       else reset()
     },
     lines(){

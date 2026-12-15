@@ -1,7 +1,7 @@
 // Consume the same modules used on the published pages. See qa/verify.py.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {checkPromise} from '../queue/promise.mjs'
+import {checkPromise,shiftTask} from '../queue/promise.mjs'
 import {snapshot} from '../queue/review.mjs'
 import {review} from '../adoption/review.mjs'
 import {replay,recover} from '../pagination/replay.mjs'
@@ -17,10 +17,29 @@ console.log('Queue: priority, wait start, deadline and warning agree for 64 comb
 
 assert.equal(reference.promises.length,60)
 for(const {shift,now,reply,visible,state} of reference.promises){
+  for(const french of [false,true]){
+    const task=shiftTask(now,reply,french)
+    // A future delivery must be indistinguishable from no reply in an earlier review.
+    assert.equal(task,shiftTask(now,visible,french))
+    const stamp=minute=>'10:'+String(minute-600).padStart(2,'0')+' UTC'
+    assert.ok(task.startsWith((french?'Point à ':'As of ')+stamp(now)))
+    if(visible!==null){
+      assert.ok(task.includes((french?'Réponse reçue à ':'Update received at ')+stamp(visible)))
+      if(state==='on_time')assert.ok(task.includes(french?'à temps':'on time'))
+    }else{
+      assert.doesNotMatch(task,/Réponse reçue|Update received/)
+      if(state==='pending')assert.ok(task.includes(stamp(615)))
+      if(state==='due_now')assert.match(task,/maintenant|due now/)
+    }
+    if(state==='late'||state==='overdue'){
+      const delay=(visible??now)-615
+      assert.ok(task.includes(delay+' minute'+(delay===1?'':'s')+(french?' de retard':' late')))
+    }
+  }
   assert.deepEqual(checkPromise(now,reply),{state,visible},
     'Promise at '+shift+' reviewed at '+now+' with update '+reply)
 }
-console.log('Follow-up status and visible reply time agree with SQL for 60 histories.')
+console.log('Follow-up status, delivery times and bilingual notes agree with SQL for 60 histories.')
 
 const {members} = JSON.parse(readFileSync(new URL('../adoption/data.json', import.meta.url), 'utf8'))
 assert.deepEqual(members, reference.roster, 'Weekly totals for each seat must match the original events')
