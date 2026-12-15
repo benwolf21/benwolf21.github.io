@@ -43,3 +43,13 @@ button:focus-visible{outline:3px solid #ffcb78;outline-offset:3px}
 #timing summary{cursor:pointer;font-weight:600;color:#105e51;padding:1rem 0}
 #timing summary:focus-visible{outline:3px solid #156353;outline-offset:2px}
 #comparison strong{display:block;text-transform:none;letter-spacing:normal;font:600 1rem/1.5 system-ui;color:#123d37}
+
+#case{margin-top:2rem;border-block:1px solid #aec5bb;padding:1rem 0}
+#case summary{cursor:pointer;font-weight:700;font-size:1.15rem}
+#case p{max-width:74ch}
+#events{display:flex;flex-wrap:wrap;gap:.5rem}
+#events button{width:auto;margin:0}
+#case :focus-visible{outline:3px solid #156353;outline-offset:3px}
+#case table{table-layout:fixed;max-width:50rem;overflow-wrap:anywhere}
+#case td:last-child{color:inherit}
+#case td.flag{background:#ffedcb;color:#6c3216}

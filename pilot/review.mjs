@@ -99,3 +99,23 @@ export function handoff(stats,results,t,seconds){
   lines.push(t.timingTitle+'\n'+summary.join('\n'),t.both+' · '+stats.paired+'/'+stats.total,t.note)
   return lines
 }
+
+// Replay the same edits in isolation. Before PR 59 the changed field was
+// overwritten and every other result survived, even after a failed restore.
+export function replayRecovery(){
+  let before={},now={}
+  const frames=[]
+  const edit=(key,state)=>{
+    before={...before,[key]:state}
+    now=recordCheck(now,key,state)
+  }
+  for(const key of checks)edit(key,'verified')
+  for(const state of ['failed','verified']){
+    edit('restore',state)
+    frames.push({before,now})
+  }
+  edit('orders','verified')
+  edit('routing','verified')
+  frames.push({before,now})
+  return frames
+}

@@ -1,4 +1,4 @@
-import {rounds,review,checks,recordCheck,readiness,handoff,recovery} from './review.mjs'
+import {rounds,review,checks,recordCheck,replayRecovery,readiness,handoff,recovery} from './review.mjs'
 
 const el=id=>document.getElementById(id)
 const choices=['pause','repeat','review']
@@ -98,6 +98,64 @@ function node(tag,text){
   if(text!==undefined) item.textContent=text
   return item
 }
+const replayText={
+  en:{
+    caseTitle:'QA replay · Why did the app recommend restarting too soon?',
+    caseIntro:'All three checks passed. Then a backup failed to restore. Compare the old and fixed versions of this exercise without changing your trial.',
+    events:['1. Restore fails','2. Restore succeeds','3. Team checks again'],
+    columns:['Check','Before','Fixed'],rows:['Orders','Routing','Restore','Decision'],
+    stop:'Stop',hold:'Wait',supervised:'Propose one supervised shift',
+    why:['Both versions stop. The fix also marks the two earlier passes for another check.',
+      'The old version trusted results from before the failure. A successful restore alone cannot confirm the pickup times or which station received each item.',
+      'The team matched the orders against paper and confirmed delivery to each station again. The shift lead can now consider one supervised shift.'],
+    patch:'See the fix ↗',regression:'Read the browser test ↗'
+  },
+  fr:{
+    caseTitle:'Test logiciel · Pourquoi la reprise était-elle prématurée ?',
+    caseIntro:'Les trois contrôles étaient validés. Puis la restauration a échoué. Comparez les deux versions de cet exercice sans modifier vos réponses.',
+    events:['1. Échec de la restauration','2. Restauration réussie','3. Nouveaux contrôles'],
+    columns:['Contrôle','Avant','Après'],rows:['Commandes','Postes','Copie restaurée','Décision'],
+    stop:'Arrêter',hold:'Attendre',supervised:'Proposer un service supervisé',
+    why:['Les deux versions suspendent l’essai. La version corrigée signale aussi les deux contrôles à refaire.',
+      'L’ancienne version conservait les validations antérieures à l’échec. Restaurer les données ne suffit pas à confirmer les heures de retrait ni la destination de chaque article.',
+      'L’équipe a revérifié les commandes sur papier et la réception à chaque poste. Le responsable peut maintenant envisager un service supervisé.'],
+    patch:'Voir la correction ↗',regression:'Lire le test du navigateur ↗'
+  }
+}
+let frame=1
+function showReplay(lang,t){
+  const copy=replayText[lang]
+  for(const id of ['caseTitle','caseIntro','patch','regression'])el(id).textContent=copy[id]
+  el('versions').replaceChildren(...copy.columns.map(label=>node('th',label)))
+  const events=el('events')
+  events.setAttribute('aria-label',copy.caseTitle)
+  const frames=replayRecovery()
+  function draw(){
+    const {before,now}=frames[frame]
+    Array.from(events.children).forEach((button,i)=>button.setAttribute('aria-pressed',String(i===frame)))
+    el('event').textContent=copy.events[frame]
+    el('history').replaceChildren(...[...checks,'decision'].map((key,i)=>{
+      const row=node('tr'),heading=node('th',copy.rows[i])
+      heading.scope='row'
+      row.append(heading)
+      for(const version of [before,now]){
+        const value=key==='decision'?copy[readiness(version)]:
+          t.states[[...states,'recheck'].indexOf(version[key])]
+        const cell=node('td',value)
+        if(before[key]!==now[key] || (key==='decision' && readiness(before)!==readiness(now)))cell.className='flag'
+        row.append(cell)
+      }
+      return row
+    }))
+    el('why').textContent=copy.why[frame]
+  }
+  events.replaceChildren(...copy.events.map((label,index)=>{
+    const button=node('button',label)
+    button.onclick=()=>{frame=index;draw()}
+    return button
+  }))
+  draw()
+}
 function render(){
   const [,lang='en',num='1']=location.hash.match(/^#(fr|en)(?:-([123]))?$/)||[]
   const i=Number(num)-1, french=lang==='fr', t=french?fr:en
@@ -105,6 +163,7 @@ function render(){
   const title=t.round+' '+num
   const seconds=n=>n===null?t.missing:n.toLocaleString(lang)+' s'
   document.documentElement.lang=lang
+  showReplay(lang,t)
   document.title=t.heading+' · '+title+' · Ben Abrahami'
   for(const id of ['label','heading','intro','evidence','question','note','message','save','guide','data','support']){
     el(id).textContent=t[id]

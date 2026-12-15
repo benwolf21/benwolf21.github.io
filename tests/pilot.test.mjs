@@ -133,3 +133,14 @@ test('a new failure retires prior passes and preserves every other failure',asyn
   assert.throws(()=>recordCheck({},'orders','recheck'))
   assert.throws(()=>recordCheck({},'other','failed'))
 })
+
+test('the isolated replay contrasts the original field update with the corrected decision',async()=>{
+  const {replayRecovery,readiness}=await import('../pilot/review.mjs')
+  const frames=replayRecovery()
+  assert.deepEqual(frames.map(({before,now})=>[readiness(before),readiness(now)]),
+    [['stop','stop'],['supervised','hold'],['supervised','supervised']])
+  assert.deepEqual(frames[1].now,{orders:'recheck',routing:'recheck',restore:'verified'})
+  assert.deepEqual(frames[1].before,frames[2].now)
+  frames[0].now.orders='verified'
+  assert.deepEqual(replayRecovery()[0].now,{orders:'recheck',routing:'recheck',restore:'failed'})
+})
