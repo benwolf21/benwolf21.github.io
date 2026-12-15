@@ -36,6 +36,10 @@ export function readiness(results){
   return 'hold'
 }
 
+export function recovery(results,t){
+  return checks.filter(key=>results[key]==='failed').map(key=>t.repair[key])
+}
+
 // Once the lead has checks to review, their current outcome supersedes the quiz answer.
 export function handoff(stats,results,t,seconds){
   const lines=[]
@@ -45,6 +49,8 @@ export function handoff(stats,results,t,seconds){
       const index=state==='verified'?1:state==='failed'?2:0
       return t.checks[key]+' — '+t.states[index]
     }).join('\n'))
+    const steps=recovery(results,t)
+    if(steps.length) lines.push([t.beforeRetry,...steps.map(step=>'• '+step)].join('\n'))
   }else{
     const index=stats.decision==='pause'?0:1
     lines.push(t.options[index],t.replies[index])
