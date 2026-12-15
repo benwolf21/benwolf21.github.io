@@ -10,13 +10,14 @@ const en = {
     North:'N1 completed all ten handoffs in week 2. N2, N3 and N4 recorded none. The counts alone cannot tell us why.',
     South:'S1 and S2 stayed active. S3 and S4 joined them in week 2. Two weeks of activity cannot establish a lasting trend.'
   },
-  evidence:'Handoffs by seat', definition:'Nov 2–8 (W1) and Nov 9–15 (W2), 2026 · UTC. A seat is active after one distinct completed handoff. Sign-ins and drafts do not count. Retention uses only W1 active seats.',
-  seat:'Seat', week1:'W1', week2:'W2', change:'Activity',
+  evidence:'Handoffs by seat', definition:'November 2–8 and 9–15, 2026 · UTC. A seat is active after one distinct completed handoff. Sign-ins and drafts do not count. Retention counts how many agents from the first week returned in the second.',
+  seat:'Seat', week1:'Week of November 2–8', week2:'Week of November 9–15', change:'Activity',
   next:'Account follow-up', owner:'Owner · Customer success manager',
   northAsk:'On Nov 16, ask the North lead whether N2–N4 had shifts with cases to transfer. If they did, observe one handoff with them and check access before suggesting training.',
   southAsk:'On Nov 16, ask S3 and S4 what helped them complete a transfer. Ask the South lead to confirm who is scheduled next week before setting expectations.',
   northGoal:'Nov 23 review · Check for at least 3 of 4 active seats in North during Nov 16–22 UTC.',
   southGoal:'Nov 23 review · Check whether all 4 seats in South stayed active during Nov 16–22 UTC.',
+  none:'No handoffs', pending:'Choose the active agents or select “No handoffs” to see the result.',
   simulate:'Try a scenario. Which seats completed a handoff in week 3?',
   check:'Ask who had a case to pass on before recommending training. Check in with ',
   allActive:'Everyone completed a handoff. Check again next week to see if it lasts.',
@@ -34,13 +35,14 @@ const fr = {
     North:'N1 a réalisé les dix transferts de la deuxième semaine. N2, N3 et N4 n’en ont effectué aucun. Ces chiffres ne suffisent pas à expliquer pourquoi.',
     South:'S1 et S2 sont restés actifs. S3 et S4 les ont rejoints en deuxième semaine. Deux semaines ne suffisent pas à établir une tendance durable.'
   },
-  evidence:'Transferts par compte', definition:'Du 2 au 8 (sem. 1) et du 9 au 15 (sem. 2) novembre 2026, en UTC. Un compte est actif dès son premier transfert terminé. Chaque transfert compte une fois. Les connexions et brouillons sont exclus. La rétention porte sur les comptes actifs en première semaine.',
-  seat:'Compte', week1:'Sem. 1', week2:'Sem. 2', change:'Activité',
+  evidence:'Transferts par compte', definition:'Du 2 au 8 et du 9 au 15 novembre 2026, en UTC. Un compte est actif dès son premier transfert terminé. Chaque transfert compte une fois. Les connexions et brouillons sont exclus. La rétention porte sur les comptes actifs en première semaine.',
+  seat:'Compte', week1:'Semaine du 2 au 8 novembre', week2:'Semaine du 9 au 15 novembre', change:'Activité',
   next:'Suivi du client', owner:'Pilote · Responsable de la réussite client',
   northAsk:'Le 16 novembre, demander au responsable du Nord si N2, N3 et N4 ont eu des tickets à transférer pendant leur service. Si oui, observer un transfert avec eux et vérifier leurs accès avant de proposer une formation.',
   southAsk:'Le 16 novembre, demander à S3 et S4 ce qui les a aidés à effectuer un transfert. Vérifier le planning de la semaine suivante avec la direction du Sud avant de fixer les attentes.',
   northGoal:'Bilan du 23 novembre · Vérifier si au moins 3 comptes sur 4 ont été actifs au Nord du 16 au 22 novembre en UTC.',
   southGoal:'Bilan du 23 novembre · Vérifier si les 4 comptes du Sud sont restés actifs du 16 au 22 novembre en UTC.',
+  none:'Aucun transfert', pending:'Choisissez les agents actifs ou « Aucun transfert » pour afficher le résultat.',
   simulate:'Simulation. Quels comptes ont effectué un transfert en troisième semaine ?',
   check:'Avant de proposer une formation, vérifiez qui avait une demande à transférer. Faites le point avec ',
   allActive:'Tout le monde a effectué un transfert. Refaites le point la semaine prochaine pour voir si cette activité se maintient.',
@@ -129,6 +131,8 @@ function conversation(team,lang){
 
 const scopes = ['All',...teams]
 const simulated = new Set()
+// An unanswered team is different from an explicit week with no activity.
+const noHandoffs = new Set()
 let members, scope = 'All', failed = false
 
 function render(){
@@ -145,7 +149,11 @@ function render(){
   el('error').hidden = !failed
   if(!members || failed) return
   el('dashboard').hidden = false
-  for(const key of [...scopes,'evidence','definition','seat','week1','week2','change','next','owner','download','hint']) el(key).textContent=t[key]
+  for(const key of [...scopes,'evidence','definition','seat','change','next','owner','download','hint']) el(key).textContent=t[key]
+  for(const [key,dates] of [['week1','2–8'],['week2','9–15']]){
+    el(key).textContent=dates
+    el(key).setAttribute('aria-label',t[key])
+  }
   el('controls').setAttribute('aria-label',t.controls)
   scopes.forEach(key => el(key).setAttribute('aria-pressed',String(scope === key)))
   const data = review(members,scope)
@@ -191,22 +199,46 @@ function render(){
     block.querySelector('.goal').textContent = goal
     block.querySelector('legend').textContent = t[team]+' · '+t.simulate
     const result = block.querySelector('.result')
+    const checks = block.querySelector('.checks')
+    const none = node('button',t.none)
+    none.type = 'button'
+    none.className = 'none'
     const update = () => {
-      const {count,met,checkIn} = followUp(members,team,simulated)
+      none.setAttribute('aria-pressed',String(noHandoffs.has(team)))
+      const outcome = followUp(members,team,simulated,noHandoffs.has(team))
+      if(!outcome){
+        result.textContent = t.pending
+        return
+      }
+      const {count,met,checkIn} = outcome
       result.replaceChildren(node('strong',t[team]+' · '+count+' / 4 · '+(met ? t.yes : t.no)),
         node('span',checkIn.length ? t.check+checkIn.join(', ')+'.' : t.allActive))
     }
     for(const {id} of members.filter(m => m.team === team)){
       const label = node('label'), input = node('input')
       input.type = 'checkbox'
+      input.value = id
       input.checked = simulated.has(id)
       input.onchange = () => {
+        noHandoffs.delete(team)
         if(input.checked) simulated.add(id)
         else simulated.delete(id)
         update()
       }
       label.append(input,id)
-      block.querySelector('.checks').append(label)
+      checks.append(label)
+    }
+    checks.append(none)
+    none.onclick = () => {
+      if(noHandoffs.has(team)) noHandoffs.delete(team)
+      else {
+        noHandoffs.add(team)
+        for(const input of checks.querySelectorAll('input')){
+          input.checked = false
+          simulated.delete(input.value)
+        }
+      }
+      update()
     }
     update()
     return block

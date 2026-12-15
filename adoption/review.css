@@ -58,3 +58,7 @@ footer a{text-decoration:underline}
   tr>:last-child{width:40%}
   th,td{overflow-wrap:anywhere}
 }
+#week1,#week2{white-space:nowrap}
+.none{color:white;border-color:#98b7af}
+.none[aria-pressed=true]{background:#ffdb9d;color:#123d37;border-color:#ffdb9d}
+.none:focus-visible{outline-color:#ffdb9d}
