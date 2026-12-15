@@ -84,12 +84,20 @@ def recovery_cases():
         "late": "INSERT INTO receipts VALUES (43, 'South')",
         "wrong": "INSERT INTO receipts VALUES (43, 'North')",
         "owned": "UPDATE current_state SET owner='Ana' WHERE ticket=43",
+        "saving": "UPDATE current_state SET owner='Ana' WHERE ticket=43",
         "closed": "UPDATE current_state SET open=0 WHERE ticket=43",
     }
     for situation, sql in changes.items():
         with closing(module["destination"](trace)) as db:
-            db.executescript(sql)
+            if situation == "saving":
+                db.execute(sql)
+            else:
+                db.executescript(sql)
             for attempts in range(3):
+                if situation == "saving" and attempts == 2:
+                    if not db.in_transaction:
+                        raise AssertionError("Recovery interrupted the assignment")
+                    db.commit()
                 result = module["recover"](db, 43) if attempts else None
                 receipts = db.execute("SELECT * FROM receipts ORDER BY ticket").fetchall()
                 yield dict(situation=situation, attempts=attempts, result=result, receipts=receipts)
