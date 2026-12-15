@@ -1,6 +1,16 @@
 import {initial, replay, situations, recover, audit} from './replay.mjs'
 
 const en = {
+  shiftTitle:'Next shift · Practice note', initialState:'Before the first check', saveNote:'Download shift note (.txt)', done:'Two checks complete',
+  original:'Original export for South · 41, 42, 44, 45. Request 43 was missing.',
+  followUp:'South received all five requests. Confirm who will reply to #43. A receipt only confirms delivery.',
+  events:{
+    restored:'Delivered #43 to South once.',
+    'already received':'South already had #43. No new copy.',
+    'hold for review':'Delivery mismatch. Nothing sent.',
+    'finish pending work':'Waited for Ana to finish saving. Nothing sent.',
+    'check current assignment':'Stopped to check responsibility for #43. Nothing sent.'
+  },
   challenge:'Can you get #43 to the right team without sending it twice?',
   mission:'The South team should receive all five requests. The original file left out #43. Check what happened since then before sending it again. This practice run stays in your browser.',
   scenario:'What changed?', received:'Who received each request?',
@@ -14,7 +24,7 @@ const en = {
   proof:'See the delivery checks on GitHub ↗',
   start:'Choose a situation, then check whether #43 still needs to be sent.',
   restored:'South received #43. All five requests arrived once. Check again to see what a second attempt does.',
-  'already received':'South already has #43. Nothing was sent. Five requests, five receipts.',
+  'already received':'South already has #43. Nothing was sent during this check. Five requests, five receipts.',
   'hold for review':'Stop here. There are five receipts, but North has #43. Confirm ownership with both teams before moving it.',
   'finish pending work':'Wait. Ana is saving her assignment. Nothing was sent. Check again to see who took #43.',
   saving:'Ana now has #43. Ask her to confirm she can see the request. South still has only four receipts. Keep the missing receipt under review.',
@@ -50,6 +60,16 @@ const en = {
   guide:'Run the HTTP and SQL checks ↗', queue:'Try support triage →'
 }
 const fr = {
+  shiftTitle:'Relève · Exercice fictif', initialState:'Avant le premier contrôle', saveNote:'Télécharger la note (.txt)', done:'Deux contrôles terminés',
+  original:'Export initial pour le Sud · 41, 42, 44, 45. La demande nº 43 manquait.',
+  followUp:'Le Sud a bien reçu les cinq demandes. Vérifiez qui répondra à la nº 43. Un reçu confirme uniquement la livraison.',
+  events:{
+    restored:'La nº 43 a été transmise une fois au Sud.',
+    'already received':'Le Sud avait déjà la nº 43. Aucun nouvel envoi.',
+    'hold for review':'Écart de livraison. Aucun envoi.',
+    'finish pending work':'Enregistrement en cours pour Ana. Aucun envoi.',
+    'check current assignment':'Prise en charge de la nº 43 à vérifier. Aucun envoi.'
+  },
   challenge:'Comment transmettre la demande nº 43 à la bonne équipe sans doublon ?',
   mission:'L’équipe Sud doit recevoir les cinq demandes. Le fichier initial a omis la nº 43. Vérifiez ce qui a changé depuis avant de la renvoyer. Cet exercice se déroule dans votre navigateur.',
   scenario:'Qu’est-ce qui a changé ?', received:'Qui a reçu chaque demande ?',
@@ -154,9 +174,35 @@ function showRecovery(t){
     const label=teams.map(team=>t[team]).join(' + ')||t.absent
     return node('li',id+' · '+label,finding==='received'?'':'attention')
   }))
-  el('recover').textContent=attempts?t.again:t.run
+  el('recover').textContent=attempts===2?t.done:attempts?t.again:t.run
+  el('recover').setAttribute('aria-disabled',String(attempts===2))
   const specific=result==='check current assignment'||(result==='hold for review'&&['repeat','cross'].includes(scenario))
-  el('outcome').textContent=t[specific?scenario:result||'start']
+  const outcome=t[specific?scenario:result||'start']
+  el('outcome').textContent=outcome
+  el('shiftNote').hidden=!attempts
+  el('checks').replaceChildren()
+  el('saveNote').onclick=null
+  if(!attempts)return
+  const entries=Array.from({length:attempts},(_,i)=>{
+    const step=recover(scenario,i+1)
+    return t.events[step.result]+' · '+t.tally(step.receipts.length,new Set(step.receipts.map(([id])=>id)).size)
+  })
+  const delivered=rows.every(row=>row.finding==='received')
+  el('shiftTitle').textContent=t.shiftTitle
+  el('checks').append(...entries.map(entry=>node('li',entry)))
+  el('followUp').hidden=!delivered
+  el('followUp').textContent=delivered?t.followUp:''
+  el('saveNote').textContent=t.saveNote
+  el('saveNote').onclick=()=>{
+    const lines=[t.shiftTitle,t.original,t.initialState+' · '+t.situations[situations.indexOf(scenario)],'',
+      ...entries.map((entry,i)=>(i+1)+'. '+entry),'',t.received,
+      ...Array.from(el('receipts').children,item=>item.textContent),'',delivered?t.followUp:outcome]
+    const link=node('a')
+    link.download='shift-43-'+scenario+'-'+document.documentElement.lang+'.txt'
+    link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}))
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
 }
 situations.forEach(id=>el('situation').add(new Option(id,id)))
 function choose(){
@@ -168,7 +214,7 @@ function choose(){
   render()
 }
 el('situation').onchange=choose
-el('recover').onclick=()=>{attempts=Math.min(2,attempts+1);render()}
+el('recover').onclick=()=>{if(attempts<2){attempts++;render()}}
 el('restart').onclick=()=>{el('situation').value='waiting';choose()}
 
 function render() {
