@@ -2,6 +2,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
+import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 
 test('step through each request and switch languages without losing the investigation', async t => {
@@ -138,6 +139,51 @@ test('step through each request and switch languages without losing the investig
     await page.locator('#restart').press('Enter')
     assert.equal(new URL(page.url()).search,'')
     assert.deepEqual(await flags(),['43 · Aucun reçu'])
+    assert.ok(await page.locator('#saveNote').isHidden())
+    const notes=page.locator('#checks li')
+    for(const scenario of ['waiting','late','saving','owned','closed','wrong','cross','repeat']){
+      await page.selectOption('#situation',scenario)
+      assert.ok(await page.locator('#saveNote').isHidden())
+      assert.equal(await notes.count(),0)
+      for(const attempt of [1,2]){
+        await run()
+        assert.equal(await notes.count(),attempt)
+        for(const lang of ['fr','en']){
+          if(await page.locator('html').getAttribute('lang')!==lang){
+            await page.locator('#language').press('Enter')
+            await page.waitForSelector('html[lang='+lang+']')
+          }
+          await fit()
+          // Pace this 32-file matrix below Chrome's burst limit.
+          await new Promise(resolve=>setTimeout(resolve,150))
+          const pending=page.waitForEvent('download',{timeout:5000})
+          await page.locator('#saveNote').press('Enter')
+          const file=await pending
+          assert.equal(file.suggestedFilename(),'shift-43-'+scenario+'-'+lang+'.txt')
+          const text=await readFile(await file.path(),'utf8')
+          await file.delete()
+          const lines=text.split('\n')
+          assert.deepEqual(lines.filter(line=>/^[12]\. /.test(line)),
+            (await notes.allTextContents()).map((line,i)=>(i+1)+'. '+line))
+          assert.deepEqual(lines.filter(line=>/^4[1-5] · /.test(line)),
+            await page.locator('#receipts li').allTextContents())
+          const delivered=['waiting','late'].includes(scenario)
+          const next=await page.locator(delivered?'#followUp':'#outcome').innerText()
+          assert.ok(text.trimEnd().endsWith(next))
+          if(lang==='en'){
+            assert.equal(text.includes('Delivered #43 to South once.'),scenario==='waiting')
+            assert.equal(text.includes('No new copy.'),scenario==='late'||(scenario==='waiting'&&attempt===2))
+            assert.equal(text.includes('Ana now has'),scenario==='saving'&&attempt===2)
+            assert.equal(text.includes('North + South'),scenario==='cross')
+            assert.equal(text.includes('South + South'),scenario==='repeat')
+          }
+        }
+      }
+      await run()
+      assert.equal(await notes.count(),2)
+    }
+    await page.locator('#restart').press('Enter')
+    assert.ok(await page.locator('#saveNote').isHidden())
     assert.deepEqual(errors,[])
     await page.close()
   }

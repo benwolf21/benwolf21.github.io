@@ -58,3 +58,9 @@ footer a{text-decoration:underline}
 #outcome{font-weight:600}
 #recovery a{text-decoration:underline}
 #tally{display:block;text-transform:none;letter-spacing:normal;font:600 1rem/1.5 system-ui;color:#123d37}
+#shiftNote{background:#fff;border-radius:12px;padding:1rem;margin:1rem 0}
+#shiftNote h2{font-size:1.25rem;margin:0}
+#checks{padding-left:1.25rem}
+#checks li+li{margin-top:.5rem}
+#recover[aria-disabled=true]{background:#e0eae6;color:#315449;cursor:default;box-shadow:none}
+#recovery button{max-width:100%;margin-bottom:.3rem}
