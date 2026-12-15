@@ -13,3 +13,16 @@ export function inspect(assignments){
     rows.some(row=>row.state==='wrong')?'review':'ready'
   return {rows,output,decision}
 }
+
+// Only the fixed exercise IDs enter the file. Keep them stable across translations.
+const contacts=['North','East','West']
+const findings={verified:'matched',wrong:'wrong_recipient',multiple:'multiple',missing:'missing'}
+export function reviewCSV(assignments){
+  const {rows}=inspect(assignments)
+  const lines=['ticket,account,approved_contact,proposed_contacts,export_rows,finding']
+  rows.forEach(({account,contacts:matches,state},i)=>{
+    const proposed=matches.map(index=>contacts[index]).join('|')
+    lines.push(['ABC'[i],account,contacts[i],proposed,matches.length,findings[state]].join(','))
+  })
+  return lines.join('\r\n')+'\r\n'
+}
