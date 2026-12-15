@@ -19,3 +19,6 @@ summary{font-weight:600;cursor:pointer;padding:.85rem 0}
 details{border-block:1px solid #c6d2c9}
 #scope{font-size:.95rem}
 @media(max-width:650px){main{padding:1.5rem 0}.pair{grid-template-columns:1fr}.controls label{width:100%}.controls button{flex:1;min-width:6rem}.controls select{width:100%}footer{gap:1rem}}
+#report{margin:1.25rem 0}
+#save{background:#154d45;color:white}
+#hint{font-size:.95rem;margin:.5rem 0}

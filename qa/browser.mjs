@@ -532,3 +532,35 @@ test('Import: two blank IDs stay unmatched until both files are corrected',async
     assert.equal(await page.locator('td.flag').count(),2)
   }
 })
+
+test('Payment: each bilingual QA report preserves the exact four menu labels and captured methods',async t=>{
+  const {default:cases}=await import('../payment/cases.mjs')
+  for(const lang of ['en','fr']){
+    const page=await scenario(t,'/payment/',320)
+    assert.ok(await page.isHidden('#save'))
+    if(lang==='fr'){
+      await page.click('#language')
+      await page.waitForSelector('html[lang=fr]')
+    }
+    for(const locale of ['en','fr','es','fa']){
+      await page.selectOption('#locale',locale)
+      for(const choice of ['Cancel','Cash']){
+        await page.locator('#'+choice).press('Enter')
+        const label=cases.find(row=>row.lang===locale&&row.choice===choice).label
+        assert.equal(await page.innerText('#reason bdi'),label)
+        assert.equal(await page.locator('#reason bdi').getAttribute('lang'),locale)
+        const text=await download(page,'payment-'+lang+'-'+locale+'-'+choice.toLowerCase()+'.txt')
+        assert.ok(text.includes(await page.textContent('#reason')))
+        assert.ok(text.includes(await page.textContent('#scope')))
+        assert.ok(text.includes(await page.textContent('#'+choice)))
+        for(const row of cases){
+          const group=text.split('('+row.lang+')\n')[1].split('\n\n')[0]
+          const entry=group.split(row.label+' · '+row.choice+'\n')[1].split('\n').slice(0,2)
+          const line=entry.find(x=>x.includes(row.revision))
+          assert.ok(line.endsWith(row.method?' '+row.method:lang==='fr'?'Aucune demande de paiement':'No payment request'))
+        }
+        await checkWidth(page)
+      }
+    }
+  }
+})
