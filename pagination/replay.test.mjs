@@ -27,3 +27,17 @@ test('closing an unread ticket omits that ticket instead of its neighbor', () =>
   assert.deepEqual(replay(null).exported,initial)
   assert.throws(() => replay(0),RangeError)
 })
+
+test('five receipts can cover four requests without making a retry safe',async()=>{
+  const {recover,audit}=await import('./replay.mjs')
+  for(const scenario of ['cross','repeat']){
+    const {receipts}=recover(scenario)
+    assert.equal(receipts.length,5)
+    const issues=audit(receipts).filter(row=>row.finding!=='received')
+    assert.deepEqual(issues.map(row=>row.id),[43,44])
+    assert.equal(issues[1].other,scenario==='cross'?1:0)
+    for(const attempt of [1,2]){
+      assert.deepEqual(recover(scenario,attempt),{receipts,result:'hold for review'})
+    }
+  }
+})

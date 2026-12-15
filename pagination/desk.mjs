@@ -1,10 +1,14 @@
-import {initial, replay, situations, recover} from './replay.mjs'
+import {initial, replay, situations, recover, audit} from './replay.mjs'
 
 const en = {
   challenge:'Can you get #43 to the right team without sending it twice?',
   mission:'The South team should receive all five requests. The original file left out #43. Check what happened since then before sending it again. This practice run stays in your browser.',
   scenario:'What changed?', received:'Who received each request?',
-  situations:['Still waiting','Arrived late','Went to North','Someone took it','Request closed','Ana is taking #43'],
+  situations:['Still waiting','Arrived late','Went to North','Someone took it','Request closed','Ana is taking #43','Both teams got #44','South got #44 twice'],
+  tally:(copies,unique)=>`${copies} receipts for ${unique} of 5 requests`,
+  report:'See both teams’ receipts for #44 on GitHub ↗',
+  cross:'Hold the resend. Both teams received #44, but nobody received #43. Ask North and South who is handling #44. Check #43 again after resolving the extra delivery.',
+  repeat:'Hold the resend. South received #44 twice. Ask South to confirm only one person will reply. Then check the missing #43 again.',
   North:'North', South:'South', absent:'No receipt',
   run:'Check and restore #43', again:'Check again', restart:'Start over',
   proof:'See the delivery checks on GitHub ↗',
@@ -49,7 +53,11 @@ const fr = {
   challenge:'Comment transmettre la demande nº 43 à la bonne équipe sans doublon ?',
   mission:'L’équipe Sud doit recevoir les cinq demandes. Le fichier initial a omis la nº 43. Vérifiez ce qui a changé depuis avant de la renvoyer. Cet exercice se déroule dans votre navigateur.',
   scenario:'Qu’est-ce qui a changé ?', received:'Qui a reçu chaque demande ?',
-  situations:['En attente','Arrivée en retard','Envoyée au Nord','Déjà attribuée','Demande close','Ana prend la demande'],
+  situations:['En attente','Arrivée en retard','Envoyée au Nord','Déjà attribuée','Demande close','Ana prend la demande','Les deux équipes ont la nº 44','Le Sud a reçu deux fois la nº 44'],
+  tally:(copies,unique)=>`${copies} reçus pour ${unique} demandes sur 5`,
+  report:'Voir les reçus des deux équipes pour la nº 44 sur GitHub ↗',
+  cross:'Suspendez le renvoi. Les deux équipes ont reçu la nº 44, mais aucune n’a reçu la nº 43. Demandez au Nord et au Sud qui traite la nº 44. Une fois le doublon réglé, vérifiez à nouveau la nº 43.',
+  repeat:'Suspendez le renvoi. Le Sud a reçu deux fois la nº 44. Vérifiez avec cette équipe qu’une seule personne répondra. Vérifiez ensuite la nº 43 manquante.',
   North:'Nord', South:'Sud', absent:'Aucun reçu',
   run:'Vérifier et rétablir la nº 43', again:'Vérifier à nouveau', restart:'Recommencer',
   proof:'Voir les contrôles de réception sur GitHub ↗',
@@ -138,17 +146,30 @@ function showRecovery(t){
   const {receipts,result}=recover(scenario,attempts)
   for(const key of ['challenge','mission','scenario','received','restart','proof'])el(key).textContent=t[key]
   Array.from(el('situation').options).forEach((option,i)=>{option.textContent=t.situations[i]})
-  el('receipts').replaceChildren(...initial.map(id=>{
-    const team=receipts.find(([ticket])=>ticket===id)?.[1]
-    return node('li',id+' · '+(team?t[team]:t.absent),team==='South'?'':'attention')
+  const rows=audit(receipts)
+  el('tally').textContent=t.tally(receipts.length,rows.filter(row=>row.teams.length).length)
+  el('report').textContent=t.report
+  el('report').parentElement.hidden=scenario!=='cross'
+  el('receipts').replaceChildren(...rows.map(({id,teams,finding})=>{
+    const label=teams.map(team=>t[team]).join(' + ')||t.absent
+    return node('li',id+' · '+label,finding==='received'?'':'attention')
   }))
   el('recover').textContent=attempts?t.again:t.run
-  el('outcome').textContent=t[result==='check current assignment'?scenario:result||'start']
+  const specific=result==='check current assignment'||(result==='hold for review'&&['repeat','cross'].includes(scenario))
+  el('outcome').textContent=t[specific?scenario:result||'start']
 }
 situations.forEach(id=>el('situation').add(new Option(id,id)))
-el('situation').onchange=()=>{attempts=0;render()}
+function choose(){
+  const url=new URL(location.href)
+  if(el('situation').value==='waiting')url.searchParams.delete('case')
+  else url.searchParams.set('case',el('situation').value)
+  history.replaceState(null,'',url)
+  attempts=0
+  render()
+}
+el('situation').onchange=choose
 el('recover').onclick=()=>{attempts=Math.min(2,attempts+1);render()}
-el('restart').onclick=()=>{attempts=0;el('situation').value='waiting';render()}
+el('restart').onclick=()=>{el('situation').value='waiting';choose()}
 
 function render() {
   const french = location.hash === '#fr'
@@ -179,5 +200,19 @@ initial.forEach(id => el('close').add(new Option('#'+id, id)))
 el('close').add(new Option(en.none, ''))
 el('close').onchange = () => { page = 1; render() }
 buttons.forEach((button,i) => { button.onclick = () => { page = i; render() } })
-window.addEventListener('hashchange', render)
-render()
+function readLocation(){
+  const preset=new URL(location.href).searchParams.get('case')
+  const scenario=situations.includes(preset)?preset:'waiting'
+  if(el('situation').value!==scenario){
+    el('situation').value=scenario
+    attempts=0
+  }
+  render()
+}
+window.addEventListener('popstate',readLocation)
+window.addEventListener('hashchange',readLocation)
+readLocation()
+if(situations.includes(new URL(location.href).searchParams.get('case'))){
+  el('recovery').open=true
+  el('recovery').scrollIntoView()
+}

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {checkPromise,shiftTask} from '../queue/promise.mjs'
 import {snapshot} from '../queue/review.mjs'
 import {review} from '../adoption/review.mjs'
-import {replay,recover,situations} from '../pagination/replay.mjs'
+import {replay,recover,situations,audit} from '../pagination/replay.mjs'
 
 const reference = JSON.parse(readFileSync(0, 'utf8'))
 assert.equal(reference.queue.length, 64)
@@ -65,10 +65,12 @@ for (const {closed, frozen, trace, missing} of reference.exports) {
 }
 console.log('Export: each page and missing ID agree with four local HTTP replays.')
 
-assert.equal(reference.recovery.length,18)
+assert.equal(reference.recovery.length,24)
 assert.deepEqual(reference.recovery.map(r=>r.situation+r.attempts).sort(),
   situations.flatMap(s=>[s+0,s+1,s+2]).sort())
-for(const {situation,attempts,receipts,result} of reference.recovery){
+for(const {situation,attempts,receipts,result,audit:rows} of reference.recovery){
+  assert.deepEqual(audit(receipts).map(({id,finding,teams,other})=>
+    [id,finding,teams.length,'South',teams.length-other,other]),rows,situation+' receipt breakdown')
   assert.deepEqual(recover(situation,attempts),{receipts,result},situation+' attempt '+attempts)
 }
-console.log('Recovery: six receiving desk scenarios agree before and after two attempts.')
+console.log('Recovery: eight receiving desk scenarios agree before and after two attempts.')
