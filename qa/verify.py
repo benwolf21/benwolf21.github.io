@@ -84,6 +84,8 @@ def recovery_cases():
         "late": "INSERT INTO receipts VALUES (43, 'South')",
         "wrong": "INSERT INTO receipts VALUES (43, 'North')",
         "owned": "UPDATE current_state SET owner='Ana' WHERE ticket=43",
+        "cross": "INSERT INTO receipts VALUES (44, 'North')",
+        "repeat": "INSERT INTO receipts VALUES (44, 'South')",
         "saving": "UPDATE current_state SET owner='Ana' WHERE ticket=43",
         "closed": "UPDATE current_state SET open=0 WHERE ticket=43",
     }
@@ -99,8 +101,9 @@ def recovery_cases():
                         raise AssertionError("Recovery interrupted the assignment")
                     db.commit()
                 result = module["recover"](db, 43) if attempts else None
-                receipts = db.execute("SELECT * FROM receipts ORDER BY ticket").fetchall()
-                yield dict(situation=situation, attempts=attempts, result=result, receipts=receipts)
+                receipts = db.execute("SELECT * FROM receipts ORDER BY ticket, team").fetchall()
+                yield dict(situation=situation, attempts=attempts, result=result, receipts=receipts,
+                           audit=module["delivery_audit"](db))
 
 
 def export_cases():
