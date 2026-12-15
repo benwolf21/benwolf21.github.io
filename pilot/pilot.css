@@ -35,3 +35,6 @@ button:focus-visible{outline:3px solid #ffcb78;outline-offset:3px}
 #checks select{display:block;width:100%;font:inherit;padding:.65rem;margin:.35rem 0 1rem;border-radius:8px;background:white;color:#123d37}
 #checks select:focus-visible{outline:3px solid #ffcb78;outline-offset:3px}
 #outcome{color:#ffe0a7;line-height:1.5}
+#recovery ul{margin:.5rem 0 0;padding-left:1.2rem;font-size:1rem;line-height:1.5}
+#recovery li+li{margin-top:.8rem}
+#recovery li::marker{color:#ffe0a7}

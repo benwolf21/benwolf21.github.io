@@ -49,6 +49,7 @@ test('the exported decision follows the latest checks and includes the compariso
   const t={
     options:['Investigate','Repeat','Consider expansion'],replies:['A','B','Keep paper'],
     states:['Unchecked','Verified','Failed'],checks:{orders:'Orders',routing:'Routing',restore:'Restore'},
+    beforeRetry:'Recovery',repair:{routing:'Trace the ticket'},
     simulate:'Checks',stop:'Stop',hold:'Wait',supervised:'Supervised only',
     evidence:'Median',paper:'Paper',app:'App',passed:'passed',independent:'independent',
     both:'Paired',note:'Successful attempts only'
@@ -57,11 +58,27 @@ test('the exported decision follows the latest checks and includes the compariso
   const report=i=>handoff(review(rounds[i]),results,t,n=>n+' s').join('\n')
   assert.match(report(2),/^Stop\nKeep paper\nChecks\nOrders — Verified\nRouting — Failed/)
   assert.doesNotMatch(report(2),/Consider expansion|Supervised only/)
+  assert.match(report(2),/Recovery\n• Trace the ticket/)
   results.routing='unknown'
+  assert.doesNotMatch(report(2),/Recovery|Trace the ticket/)
   assert.match(report(2),/^Wait\n/)
   results.routing='verified'
   assert.match(report(2),/^Supervised only\n/)
   assert.match(report(1),/^Repeat\nB\n.*[\s\S]*Paired · 2\/4/)
   assert.match(report(0),/App · 21\.5 s · 2\/3 passed · 1\/3 independent/)
   assert.doesNotMatch(report(0),/Supervised only|Checks/)
+})
+
+test('the handoff lists only unresolved failures in checklist order',async()=>{
+  const {recovery}=await import('../pilot/review.mjs')
+  const t={repair:{orders:'Reconcile',routing:'Trace',restore:'Restore a copy'}}
+  for(const orders of ['unknown','verified','failed']){
+    for(const routing of ['unknown','verified','failed']){
+      for(const restore of ['unknown','verified','failed']){
+        const results={restore,routing,orders}
+        const expected=Object.keys(t.repair).filter(key=>results[key]==='failed')
+        assert.deepEqual(recovery(results,t),expected.map(key=>t.repair[key]))
+      }
+    }
+  }
 })

@@ -1,4 +1,4 @@
-import {rounds,review,checks,readiness,handoff} from './review.mjs'
+import {rounds,review,checks,readiness,handoff,recovery} from './review.mjs'
 
 const el=id=>document.getElementById(id)
 const choices=['pause','repeat','review']
@@ -12,6 +12,12 @@ const en={
     orders:'Every open order matches the paper register by number and pickup time.',
     routing:'Each item reached the right station exactly once.',
     restore:'The team restored the test orders and checked every revision.'
+  },
+  beforeRetry:'What to check before trying again',
+  repair:{
+    orders:'Match each order number and pickup time against the paper register. Have the shift lead resolve each mismatch before the next count.',
+    routing:'Trace the affected item from its order to the station tickets. Confirm one copy at the intended station and none elsewhere before resuming preparation.',
+    restore:'Restore a backup in a separate test workspace. Compare the latest inscription on each restored order with the paper register. Leave live orders untouched.'
   },
   states:['Unchecked','Verified','Failed'],
   hold:'Wait for the remaining checks. Keep using the paper register.',
@@ -45,6 +51,12 @@ const fr={
     orders:'Le numéro et l’heure de retrait de chaque commande en cours correspondent au registre papier.',
     routing:'Chaque article est arrivé une seule fois au bon poste.',
     restore:'L’équipe a restauré les commandes de test et vérifié toutes les modifications.'
+  },
+  beforeRetry:'Vérifications avant la reprise',
+  repair:{
+    orders:'Comparez le numéro et l’heure de retrait de chaque commande avec le registre papier. Faites corriger chaque écart par le responsable avant le prochain comptage.',
+    routing:'Retrouvez l’article sur la commande et les tickets de production. Avant de reprendre la préparation, vérifiez qu’il figure une seule fois au bon poste et à aucun autre.',
+    restore:'Restaurez une copie de sauvegarde dans un espace de test distinct. Comparez la dernière inscription de chaque commande avec le registre papier. Ne modifiez pas les commandes en cours.'
   },
   states:['À vérifier','Validé','Échec'],
   hold:'Attendez la fin des contrôles. Continuez à utiliser le registre papier.',
@@ -142,6 +154,15 @@ function render(){
     el('simulate').textContent=t.simulate
     const update=()=>{
       el('outcome').textContent=t[readiness(results)]
+      const steps=recovery(results,t)
+      const panel=el('recovery')
+      panel.hidden=!steps.length
+      panel.replaceChildren()
+      if(steps.length){
+        const list=node('ul')
+        list.append(...steps.map(step=>node('li',step)))
+        panel.append(node('h3',t.beforeRetry),list)
+      }
     }
     el('checks').replaceChildren(...checks.map(key=>{
       const label=node('label',t.checks[key])
