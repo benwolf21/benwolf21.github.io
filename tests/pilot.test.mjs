@@ -51,7 +51,7 @@ test('the exported decision follows the latest checks and includes the compariso
     states:['Unchecked','Verified','Failed'],checks:{orders:'Orders',routing:'Routing',restore:'Restore'},
     beforeRetry:'Recovery',repair:{routing:'Trace the ticket'},
     simulate:'Checks',stop:'Stop',hold:'Wait',supervised:'Supervised only',
-    evidence:'Median',paper:'Paper',app:'App',passed:'passed',independent:'independent',
+    timingTitle:'Median',paper:'Paper',app:'App',passed:'passed',independent:'independent',
     both:'Paired',note:'Successful attempts only'
   }
   const results={orders:'verified',routing:'failed',restore:'verified'}
@@ -81,4 +81,34 @@ test('the handoff lists only unresolved failures in checklist order',async()=>{
       }
     }
   }
+})
+
+test('attempting both methods does not guarantee two independent successes',()=>{
+  const [first,second,last]=rounds.map(review)
+  assert.equal(first.paired,3)
+  assert.deepEqual(first.comparison,{people:['P01'],delta:null})
+  assert.deepEqual(second.comparison,{people:['P01','P02'],delta:-16})
+  assert.deepEqual(last.comparison,{people:['P01','P02','P03'],delta:-13})
+  assert.equal(second.decision,'repeat')
+  assert.equal(first.decision,'pause')
+})
+
+test('repeated attempts do not give one person extra weight',()=>{
+  const rows=times=>times.flatMap((values,i)=>values.map(seconds=>({id:String(i),seconds})))
+  const trial={paper:rows([[4],[15],[27]]),app:rows([[5,6,5],[18],[30]])}
+  assert.equal(review(trial).comparison.delta,3)
+  trial.app.reverse()
+  trial.app.push({id:'1',seconds:1,help:true},{id:'0',seconds:null})
+  assert.equal(review(trial).comparison.delta,3)
+  assert.equal(review(trial).decision,'pause')
+})
+
+test('ties, slower trials and the absence of comparable pairs stay distinct',()=>{
+  const trial=structuredClone(rounds[2])
+  trial.app=structuredClone(trial.paper).reverse()
+  assert.equal(review(trial).comparison.delta,0)
+  trial.app.forEach(row=>row.seconds+=2)
+  assert.equal(review(trial).comparison.delta,2)
+  trial.paper.forEach(row=>row.help=true)
+  assert.deepEqual(review(trial).comparison,{people:[],delta:null})
 })
