@@ -99,7 +99,7 @@ test('every visible transcript timestamp matches its corresponding caption start
   }
 })
 
-test('all 216 contact assignments separate missing matches from incorrect ownership',async()=>{
+test('all 343 contact assignments separate missing matches from incorrect ownership',async()=>{
   const {accounts,inspect,original,stagedIDs}=await import('../imports/reconcile.mjs')
   assert.deepEqual(inspect(original).rows.map(row=>row.state),['verified','multiple','missing'])
   const decisions={hold:0,review:0,ready:0}
@@ -117,7 +117,7 @@ test('all 216 contact assignments separate missing matches from incorrect owners
       assert.equal(row.contacts.length,mapping.filter(id=>id===row.account).length)
     }
   }
-  assert.deepEqual(decisions,{hold:210,review:5,ready:1})
+  assert.deepEqual(decisions,{hold:337,review:5,ready:1})
   const html=read('imports/index.html')
   assert.ok(html.includes('/sql/recipient-review.sql'))
   assert.ok(html.includes('/convert-flower/blob/main/docs/reconcile.md'))
