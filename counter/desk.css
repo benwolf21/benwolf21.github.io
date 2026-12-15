@@ -23,7 +23,12 @@ th,td{text-align:left;border-bottom:1px solid #e0e5dc;padding:9px 0}
 th{font:600 14px system-ui;color:#49615d}
 th:last-child,td:last-child{text-align:right}
 summary{padding:11px 0}
-#orders p{font-size:16px;margin:8px 0}
+#attempts{padding-left:1.5em;font-variant-numeric:tabular-nums}
+#orders{display:grid;gap:12px}
+#orders div{padding:12px 15px;background:#f9f7f0;border:1px solid #ddd9ca;border-radius:8px}
+#orders ul{padding:8px 0 0;list-style:none;border-top:1px dashed #bcb4a0;margin:8px 0 0}
+#orders li{padding:2px 0}
+#detail{margin-top:8px;font-size:15px}
 .action{background:#e7efe8}
 #choices{display:grid;gap:10px;margin-top:18px}
 #choices button{background:#fbfdfb;text-align:left}

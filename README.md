@@ -57,7 +57,7 @@ node --test tests/counter.test.mjs tests/pilot.test.mjs tests/tour.test.mjs \
 For the optional browser checks, use a machine with Google Chrome and the `playwright-core` package available to Node.js.
 
 ```sh
-node --test qa/browser.mjs adoption/browser.mjs pagination/browser.mjs
+node --test counter/browser.mjs qa/browser.mjs adoption/browser.mjs pagination/browser.mjs
 ```
 
 The browser suite serves files from the checkout through Playwright request interception. It blocks unexpected page requests and uses a fresh browser context for each fictional case. No running server or account is required.

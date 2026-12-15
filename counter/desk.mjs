@@ -1,19 +1,20 @@
 import {expectedItems,incidents,verdict,route,caseHash} from './cases.mjs'
 
 const en={
- label:'Bakery Orders / Support desk',title:'Did the order go in twice?',
- intro:'Each basket contains five baguettes, a cake and a tart. Compare the request tokens, order numbers and kitchen tickets. Choose what to tell the counter.',
- ticket:'Counter report',decision:'Your next step',inspect:'Inspect kitchen tickets',reply:'Suggested reply',
+ label:'Bakery Orders / Support desk',titles:['Did the order go in twice?','Should we cancel one order?','Should we send the order again?','Did each team get the right item?'],
+ intro:'Each basket contains five baguettes, a cake and a tart. Check the order numbers and what each kitchen team received. What would you tell the cashier?',
+ ticket:'Counter report',decision:'Your next step',sent:'What appeared on screen',slips:'Kitchen tickets',order:'Order #',inspect:'Technical details',
+ guide:'The token identifies a submission. A retry uses the same token. Here, 201 means the app created an order and 200 means it found the existing order.',reply:'Suggested reply',
  note:'Training simulation with fictional records. No orders are changed and no messages are sent. The first two cases follow the API tests. The last two simulate a missing ticket and a routing error.',
  sql:'Read the routing query ↗',api:'Run the API exercise ↗',
  questions:['“The tablet froze. I tapped again and the printer gave me three tickets. How many cakes do we need?”','“Two tablets sent the same basket. The totals match. Can I cancel the second order?”','“I tried twice. The bread and cake teams are working, but the tart team has no ticket. Should I submit again?”','“All seven items are on the tickets, but the cake team is asking for tart instructions. Can I confirm the order?”'],
  fields:['Time','Token','HTTP','Order'],sections:['Bread','Cakes','Tarts'],absent:'missing',
  items:{baguettes:'baguettes',cake:'cake',tart:'tart'},
- options:{retry:'Confirm one complete order',review:'Ask the lead to reconcile two orders',missing:'Escalate an incomplete kitchen order',routing:'Pause preparation and check station assignments'},
+ options:{retry:'Confirm one complete order',review:'Ask the shift lead to check both orders',missing:'Report a missing kitchen ticket',routing:'Pause preparation and check which team got each ticket'},
  reason:{routing:'Order #624 has all seven items. Cakes received the tart and Tarts received the cake. The ticket counts alone look correct.',
- retry:'Same token, same order #318. The 201 created it and the 200 returned it. All seven items are accounted for.',
- review:'Two 201 responses created #421 and #422. Different tokens explain the two records. Only the counter can confirm customer intent.',
- missing:'Both requests point to #516. Six of seven items reached a station. Sending the basket again risks extra work.'},
+ retry:'Both taps showed #318. Each team got its part of the same order. The cake team has just one cake to make.',
+ review:'The tablets show two separate orders, #421 and #422. Ask the customer whether they wanted both before canceling either one.',
+ missing:'Both taps showed #516. Six of seven items reached a station. Sending the basket again risks extra work.'},
  replies:{routing:'Keep #624 open. Please hold the cake and tart while the lead checks both tickets against the order. Leave the bread ticket in place. Do not resubmit.',
  retry:'Please prepare one cake. The three tickets belong to the same order. Check #318 at each station before pickup.',
  review:'Please hold off on cancellation. Check both pickup slips with the shift lead and confirm whether the customer wanted two orders. Keep both numbers for the review.',
@@ -32,9 +33,10 @@ const en={
  next:'Next case →',reset:'Start again',progress:'resolved',item:'Case'
 }
 const fr={
- label:'Bakery Orders / Assistance',title:'La commande est-elle passée deux fois ?',
- intro:'Chaque panier contient cinq baguettes, un gâteau et une tarte. Comparez les jetons des requêtes, les numéros de commande et les bons de préparation. Choisissez la réponse à donner au comptoir.',
- ticket:'Appel du comptoir',decision:'Que faire ensuite ?',inspect:'Vérifier les bons de préparation',reply:'Réponse proposée',
+ label:'Bakery Orders / Assistance',titles:['La commande est-elle passée deux fois ?','Faut-il annuler une commande ?','Faut-il renvoyer la commande ?','Chaque équipe a-t-elle reçu le bon article ?'],
+ intro:'Chaque panier contient cinq baguettes, un gâteau et une tarte. Vérifiez les numéros de commande et les bons reçus en cuisine. Que dire à la personne au comptoir ?',
+ ticket:'Appel du comptoir',decision:'Que faire ensuite ?',sent:'À l’écran',slips:'Bons de préparation',order:'Commande nº ',inspect:'Détails techniques',
+ guide:'Le jeton identifie un envoi. Une nouvelle tentative réutilise le même jeton. Ici, le code 201 indique que la commande a été créée et le code 200 indique que la commande existait déjà.',reply:'Réponse proposée',
  note:'Exercice sur des données fictives. Aucune commande ne sera modifiée et aucun message ne sera envoyé. Les deux premiers cas reprennent les tests de l’API. Les deux derniers simulent un bon manquant et une erreur de répartition.',
  sql:'Voir la requête SQL ↗',api:'Tester l’API ↗',
  questions:['« La tablette a bloqué. J’ai appuyé une deuxième fois et trois bons sont sortis. Combien de gâteaux faut-il préparer ? »','« Deux tablettes ont envoyé le même panier. Les montants sont identiques. Puis-je annuler la deuxième commande ? »','« J’ai essayé deux fois. Le pain et le gâteau sont en préparation, mais l’équipe des tartes n’a rien reçu. Je renvoie la commande ? »','« Les sept articles figurent sur les bons, mais le poste des gâteaux demande la recette de la tarte. Je confirme la commande ? »'],
@@ -42,9 +44,9 @@ const fr={
  items:{baguettes:'baguettes',cake:'gâteau',tart:'tarte'},
  options:{retry:'Confirmer une seule commande complète',review:'Faire vérifier deux commandes par le responsable',missing:'Signaler une commande incomplète en cuisine',routing:'Suspendre la préparation et vérifier les affectations'},
  reason:{routing:'Les sept articles de la commande nº 624 sont présents. Les postes des gâteaux et des tartes ont reçu chacun le bon de l’autre.',
- retry:'Même jeton, même commande nº 318. Le code 201 indique sa création. Le code 200 renvoie la commande existante. Les sept articles sont bien répartis.',
- review:'Deux réponses 201 et deux jetons distincts. Les commandes nº 421 et 422 existent bien. Il reste à vérifier ce que voulait le client.',
- missing:'Les deux requêtes concernent la commande nº 516. Seuls six articles sur sept figurent sur les bons. Un nouvel envoi risque de créer un doublon.'},
+ retry:'Le nº 318 s’est affiché les deux fois. Chaque équipe a reçu sa part de la même commande. Il y a un seul gâteau à préparer.',
+ review:'Les tablettes affichent deux commandes distinctes, les nº 421 et 422. Avant toute annulation, demandez au client s’il voulait bien les deux.',
+ missing:'Le nº 516 s’est affiché les deux fois. Seuls six articles sur sept figurent sur les bons. Un nouvel envoi risque de créer un doublon.'},
  replies:{routing:'Gardez la commande nº 624 ouverte. Mettez le gâteau et la tarte en attente pendant que le responsable vérifie les deux bons. Laissez le bon du pain en place et ne renvoyez pas la commande.',
  retry:'Préparez un seul gâteau. Les trois bons concernent la même commande. Vérifiez le nº 318 à chaque poste avant le retrait.',
  review:'N’annulez rien pour le moment. Comparez les deux bons de retrait avec le responsable et vérifiez si le client souhaitait deux commandes. Gardez les deux numéros.',
@@ -89,7 +91,6 @@ const actions=Object.keys(en.options).map(key=>{
  const button=document.createElement('button')
  button.onclick=()=>{
    selections.set(index,key)
-   get('detail').open=true
    render()
    get('feedback').scrollIntoView({block:'nearest'})
  }
@@ -100,10 +101,11 @@ function render(){
  const french=lang==='fr'
  const t=french?fr:en
  document.documentElement.lang=french?'fr':'en'
- document.title=t.item+' '+(index+1)+' · '+t.title+' · Bakery Orders'
+ text('title',t.titles[index])
+ document.title=t.item+' '+(index+1)+' · '+t.titles[index]+' · Bakery Orders'
  get('switch').lang=french?'en':'fr'
  text('switch',french?'English':'Français')
- for(const id of ['label','title','intro','ticket','decision','inspect','reply','note','api','sql','verify','save','pilot'])text(id,t[id])
+ for(const id of ['label','intro','ticket','decision','sent','slips','guide','inspect','reply','note','api','sql','verify','save','pilot'])text(id,t[id])
  document.querySelector('header a').href=french?'../fr.html#work':'../#work'
  get('pilot').href='../pilot/'+(french?'#fr':'')
  const incident=incidents[index]
@@ -129,15 +131,24 @@ function render(){
     }
    }
  }
+ const element=(tag,value)=>{
+   const node=document.createElement(tag)
+   node.textContent=value
+   return node
+ }
+ get('attempts').replaceChildren(...incident.requests.map(([time,,,id])=>
+   element('li',time+' · '+t.order+id)))
  get('orders').replaceChildren()
  for(const [id,counts] of Object.entries(incident.orders)){
-   const p=document.createElement('p')
    const items=incident.items?.[id]??expectedItems
-   p.textContent='#'+id+' · '+counts.map((n,i)=>{
-     const detail=n?n+' × '+t.items[items[i]]:t.absent
-     return t.sections[i]+' — '+detail
-   }).join(' / ')
-   get('orders').append(p)
+   const slip=document.createElement('div')
+   const list=document.createElement('ul')
+   counts.forEach((n,i)=>{
+     const quantity=n?n+' × '+t.items[items[i]]:t.absent
+     list.append(element('li',t.sections[i]+' — '+quantity))
+   })
+   slip.append(element('strong',t.order+id),list)
+   get('orders').append(slip)
  }
  actions.forEach(([key,button])=>{
    button.textContent=t.options[key]
@@ -164,8 +175,8 @@ get('save').onclick=()=>{
  const lines=[
   t.label+' · '+t.item+' '+(index+1),t.note,
   t.ticket,get('question').textContent,
-  'POST /api/orders',[t.fields,...requests].map(row=>row.join(' | ')).join('\n'),
-  t.inspect,...Array.from(get('orders').children,p=>p.textContent),
+  t.guide,'POST /api/orders',[t.fields,...requests].map(row=>row.join(' | ')).join('\n'),
+  t.slips,...Array.from(get('orders').children,slip=>Array.from(slip.querySelectorAll('strong,li'),node=>node.textContent).join('\n')),
   t.options[selections.get(index)],get('feedback').textContent,
   t.reply,get('message').textContent,t.verify,get('closure').textContent,
   get('sql').href,
