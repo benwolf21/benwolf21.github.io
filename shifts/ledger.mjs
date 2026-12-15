@@ -5,6 +5,8 @@ const shifts=Object.freeze([
 ])
 
 export function checkRate(input){
+  // Validate after entry. A field-level cutoff can drop a third decimal digit.
+  if(input.length>18)return 'long'
   const match=/^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim())
   if(!match)return 'format'
   const cents=Number(match[1]+(match[2]||'').padEnd(2,'0'))

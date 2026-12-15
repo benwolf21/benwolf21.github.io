@@ -8,6 +8,10 @@ const en={
   fixed:'Two shifts, six hours. Market adds $51 to the $80 from Café. No hours were added or removed.',
   fix:'Correct the rate',manager:'The manager confirms $25.50 per hour at Market. Replace the unclear number below. Leave both shifts as they are.',
   prompt:'Market hourly rate in US dollars',apply:'Check the rate',reset:'Start over',
+  long:'The full entry has more than 18 characters. Check the original amount before typing the confirmed rate. The estimate is on hold.',
+  example:'How could a wrong rate pass the check?',
+  cause:'A spreadsheet can add zeros in front of a number. In an earlier version of this exercise, the field stopped at 18 characters. Pasting 000000000000025.509 cut off the final 9, so the app accepted 25.50. Try the same entry now. Both shifts should stay visible and the total should stay on hold.',
+  sample:'Test the long entry',
   format:'Use a positive amount with up to two decimal places. Try 25.50 or 25,50.',
   mismatch:'That amount differs from the confirmed $25.50. Both shifts are unchanged.',
   verified:'Correct. Both original shifts are included in the $131 estimate.',
@@ -22,6 +26,10 @@ const fr={
   fixed:'Deux services, six heures. Les 51 $ de Market s’ajoutent aux 80 $ de Café. Aucune heure ajoutée ni supprimée.',
   fix:'Corriger le taux',manager:'Le responsable confirme un taux horaire de 25,50 $ chez Market. Remplacez le montant ambigu sans modifier les heures.',
   prompt:'Taux horaire de Market en dollars américains',apply:'Vérifier le taux',reset:'Recommencer',
+  long:'La saisie dépasse 18 caractères. Vérifiez le montant d’origine avant de saisir le taux confirmé. Le total reste en attente.',
+  example:'Comment un taux incorrect a-t-il pu passer le contrôle ?',
+  cause:'Un tableur peut ajouter des zéros devant un nombre. Dans une ancienne version de cet exercice, le champ s’arrêtait à 18 caractères. En collant 000000000000025,509, on perdait le dernier 9. L’application acceptait alors 25,50. Refaites le test. Les deux services doivent rester visibles et le total doit rester en attente.',
+  sample:'Tester la saisie trop longue',
   format:'Entrez un montant positif avec au maximum deux décimales. Essayez 25,50 ou 25.50.',
   mismatch:'Ce montant ne correspond pas au taux confirmé de 25,50 $. Les deux services restent intacts.',
   verified:'Exact. Les deux services sont compris dans le total estimé de 131 $.',
@@ -56,6 +64,15 @@ function render(){
   el('rate').setAttribute('aria-invalid',String(checked&&total===null))
 }
 document.querySelector('form').onsubmit=event=>{event.preventDefault();checked=true;render()}
+el('sample').onclick=()=>{
+  const rate=el('rate')
+  rate.value=(location.hash==='#fr'?'25,509':'25.509').padStart(19,'0')
+  checked=true
+  render()
+  rate.focus()
+  rate.setSelectionRange(rate.value.length,rate.value.length)
+  el('feedback').scrollIntoView({block:'nearest'})
+}
 el('rate').oninput=()=>{if(checked){checked=false;render()}}
 el('reset').onclick=()=>{checked=false;el('rate').value='1,000';render();el('rate').select()}
 window.addEventListener('hashchange',render)

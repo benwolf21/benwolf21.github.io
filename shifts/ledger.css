@@ -21,3 +21,8 @@ button{cursor:pointer;background:transparent;color:white;font-weight:600}
 #feedback{color:#ffe0a7}
 input:focus-visible,button:focus-visible{outline:3px solid #ffd182;outline-offset:3px}
 @media(max-width:790px){.layout{grid-template-columns:1fr}main{padding:1.35rem 0}table{font-size:.92rem}footer{gap:1rem}}
+details{border-block:1px solid #c6d2c9;padding:1rem 0}
+summary{cursor:pointer;font-weight:600;color:#123d37;padding:.65rem 0}
+#cause{font-size:1rem;max-width:70ch;overflow-wrap:anywhere}
+#sample{background:#123d37}
+#sample:focus-visible,summary:focus-visible{outline:3px solid #a63f10;outline-offset:3px}
