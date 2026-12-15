@@ -1,12 +1,15 @@
-import {accounts,original,inspect,reviewCSV,ticketsCSV,contactsCSV} from './reconcile.mjs'
+import {stagedIDs,original,inspect,reviewCSV,ticketsCSV,stagedCSV} from './reconcile.mjs'
 const en={
   label:'Implementation · Fictional data',title:'Which ticket went missing?',
   intro:'A service team is moving three tickets to a new system. Each ticket should reach one contact. Compare the export with the customer’s confirmed directory, then correct the account numbers.',
   heading:'Import preview',ticket:'Ticket / account',contact:'Recipient',check:'Check',
   edit:'Account for each contact',reference:'The customer confirmed North → 001, East → 002 and West → 003.',
+  strip:'Try a spreadsheet error',
+  sheet:'Start with the approved list and let a spreadsheet turn 001 into 1. Can you restore the missing match?',
+  lost:items=>'No exact account match for '+items+'. A spreadsheet may have removed the zeros. Check the approved list before changing any ID.',
   names:['North','East','West'],reset:'Restore original file',none:'None',
   multiple:'Multiple',missing:'Missing',verified:'Verified',wrong:'Wrong contact',
-  summary:n=>'3 tickets in → '+n+' rows out',
+  summary:n=>'3 tickets in → '+n+(n===1?' row out':' rows out'),
   hold:['Hold the import','At least one ticket has several recipients and another has none. Check which contact has the wrong account.'],
   review:['Check the recipients','Every ticket has one match, but the directory disagrees. A count check alone would let the error through.'],
   ready:['Ready for a test import','All three recipients match the directory. Import a test batch and verify the assignments before notifying customers.'],
@@ -25,9 +28,12 @@ const fr={
   intro:'Une équipe transfère trois tickets vers un nouveau système. Chaque ticket doit parvenir à un seul contact. Comparez l’export avec le répertoire validé par le client, puis corrigez les numéros de compte.',
   heading:'Aperçu de l’import',ticket:'Ticket / compte',contact:'Destinataire',check:'Contrôle',
   edit:'Compte de chaque contact',reference:'Le client confirme les affectations suivantes. Nord → 001, Est → 002 et Ouest → 003.',
+  strip:'Simuler une erreur de tableur',
+  sheet:'Partez de la liste approuvée et laissez le tableur transformer 001 en 1. Pouvez-vous rétablir la correspondance ?',
+  lost:items=>'Aucun compte ne correspond exactement à ces données ('+items+'). Le tableur a peut-être supprimé les zéros. Consultez la liste approuvée avant toute correction.',
   names:['Nord','Est','Ouest'],reset:'Rétablir les données initiales',none:'Aucun',
   multiple:'Plusieurs',missing:'Absent',verified:'Vérifié',wrong:'Mauvais contact',
-  summary:n=>'3 tickets reçus → '+n+' lignes exportées',
+  summary:n=>'3 tickets reçus → '+n+(n<2?' ligne exportée':' lignes exportées'),
   hold:['Suspendre l’import','Au moins un ticket a plusieurs destinataires et un autre n’en a aucun. Vérifiez le numéro de compte de chaque contact.'],
   review:['Vérifier les destinataires','Chaque ticket a un seul destinataire, mais les affectations diffèrent du répertoire. Le nombre de lignes ne suffit pas.'],
   ready:['Lancer un essai','Les trois destinataires correspondent au répertoire. Importez un lot de test et vérifiez les affectations avant de prévenir les clients.'],
@@ -49,9 +55,9 @@ function render(){
   document.title=t.title+' · Ben Abrahami'
   document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
-  for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
+  for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','strip','sheet','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
   function update(){
-    const {rows,decision,output}=inspect(assignments)
+    const {rows,decision,output,unmatched}=inspect(assignments)
     const body=document.querySelector('tbody')
     body.replaceChildren()
     rows.forEach(({account,contacts,state},i)=>{
@@ -69,12 +75,14 @@ function render(){
     el('expected').textContent=t.prediction+' · '+(decision==='ready'?'completed (0)':'review (1)')
     el('status').classList.toggle('ok',decision==='ready')
     el('decision').textContent=t[decision][0]
-    el('reason').textContent=t[decision][1]
+    el('reason').textContent=unmatched.length
+      ? t.lost(unmatched.map(i=>t.names[i]+' → '+assignments[i]).join(', '))
+      : t[decision][1]
   }
   el('checks').replaceChildren(...t.names.map((name,i)=>{
     const label=document.createElement('label'),select=document.createElement('select')
     label.textContent=name
-    accounts.forEach(id=>select.add(new Option(id,id)))
+    stagedIDs.forEach(id=>select.add(new Option(id,id)))
     select.value=assignments[i]
     select.onchange=()=>{assignments[i]=select.value;update()}
     label.append(select)
@@ -91,7 +99,12 @@ function download(filename,csv){
 }
 el('save').onclick=()=>download('ticket-review.csv',reviewCSV(assignments))
 el('tickets').onclick=()=>download('tickets.csv',ticketsCSV())
-el('contacts').onclick=()=>download('contacts.csv',contactsCSV(assignments))
+el('contacts').onclick=()=>download('contacts.csv',stagedCSV(assignments))
+el('strip').onclick=()=>{
+  assignments=['1','002','003']
+  render()
+  el('decision').focus()
+}
 el('reset').onclick=()=>{assignments=[...original];render()}
 window.addEventListener('hashchange',render)
 render()

@@ -99,15 +99,17 @@ test('every visible transcript timestamp matches its corresponding caption start
   }
 })
 
-test('all 27 contact assignments separate missing matches from incorrect ownership',async()=>{
-  const {accounts,inspect,original}=await import('../imports/reconcile.mjs')
+test('all 216 contact assignments separate missing matches from incorrect ownership',async()=>{
+  const {accounts,inspect,original,stagedIDs}=await import('../imports/reconcile.mjs')
   assert.deepEqual(inspect(original).rows.map(row=>row.state),['verified','multiple','missing'])
   const decisions={hold:0,review:0,ready:0}
-  for(const a of accounts)for(const b of accounts)for(const c of accounts){
+  for(const a of stagedIDs)for(const b of stagedIDs)for(const c of stagedIDs){
     const mapping=[a,b,c]
     const result=inspect(mapping)
-    assert.equal(result.output,3)
-    const expected=new Set(mapping).size<3?'hold':mapping.join()===accounts.join()?'ready':'review'
+    const valid=mapping.filter(id=>accounts.includes(id))
+    assert.equal(result.output,valid.length)
+    assert.equal(result.unmatched.length,3-valid.length)
+    const expected=new Set(valid).size<3?'hold':mapping.join()===accounts.join()?'ready':'review'
     assert.equal(result.decision,expected,mapping.join())
     decisions[result.decision]++
     for(const row of result.rows){
@@ -115,14 +117,14 @@ test('all 27 contact assignments separate missing matches from incorrect ownersh
       assert.equal(row.contacts.length,mapping.filter(id=>id===row.account).length)
     }
   }
-  assert.deepEqual(decisions,{hold:21,review:5,ready:1})
+  assert.deepEqual(decisions,{hold:210,review:5,ready:1})
   const html=read('imports/index.html')
   assert.ok(html.includes('/sql/recipient-review.sql'))
   assert.ok(html.includes('/convert-flower/blob/main/docs/reconcile.md'))
 })
 
 test('ticket review keeps one row per source ticket and distinguishes swaps from duplicates',async()=>{
-  const {accounts,reviewCSV,original}=await import('../imports/reconcile.mjs')
+  const {accounts,reviewCSV,original,stagedIDs}=await import('../imports/reconcile.mjs')
   const rows=values=>reviewCSV(values).trimEnd().split('\r\n').slice(1)
   assert.deepEqual(rows(original),[
     'A,001,North,North,1,matched',
@@ -133,7 +135,7 @@ test('ticket review keeps one row per source ticket and distinguishes swaps from
     'B,002,East,West,1,wrong_recipient',
     'C,003,West,East,1,wrong_recipient'
   ])
-  for(const a of accounts)for(const b of accounts)for(const c of accounts){
+  for(const a of stagedIDs)for(const b of stagedIDs)for(const c of stagedIDs){
     const mapping=[a,b,c]
     const records=rows(mapping)
     assert.equal(records.length,3)

@@ -1,4 +1,4 @@
-"""Compare all 27 simulated downloads against the independent SQLite review."""
+"""Compare all 216 simulated downloads against the independent SQLite review."""
 import argparse
 import csv
 from tempfile import TemporaryDirectory
@@ -13,10 +13,10 @@ from contextlib import closing
 ROOT = Path(__file__).resolve().parents[1]
 QUERY = ROOT.parent / "technical-support-portfolio" / "sql" / "recipient-review.sql"
 EXPORTS = """
-import {accounts,reviewCSV,ticketsCSV,contactsCSV} from './imports/reconcile.mjs'
+import {stagedIDs as accounts,reviewCSV,ticketsCSV,stagedCSV} from './imports/reconcile.mjs'
 for(const a of accounts)for(const b of accounts)for(const c of accounts){
   const ids=[a,b,c]
-  console.log(JSON.stringify([ids,reviewCSV(ids),ticketsCSV(),contactsCSV(ids)]))
+  console.log(JSON.stringify([ids,reviewCSV(ids),ticketsCSV(),stagedCSV(ids)]))
 }
 """
 
@@ -49,7 +49,7 @@ def check(with_cli=False):
     output = subprocess.check_output(["node", "--input-type=module", "-e", EXPORTS], cwd=ROOT, text=True)
     accounts = ["001", "002", "003"]
     contacts = ["North", "East", "West"]
-    remaining = set(itertools.product(accounts, repeat=3))
+    remaining = set(itertools.product(accounts + ["1", "2", "3"], repeat=3))
     with TemporaryDirectory() as scratch, closing(sqlite3.connect(":memory:")) as db:
         db.executescript("""
             CREATE TABLE tickets(ticket TEXT, account TEXT);
@@ -61,6 +61,9 @@ def check(with_cli=False):
         for line in output.splitlines():
             ids, report, tickets, staged = json.loads(line)
             remaining.remove(tuple(ids))
+            staged_rows = list(csv.reader(io.StringIO(staged, newline=""), strict=True))
+            if staged_rows != [["account", "contact"], *map(list, zip(ids, contacts))]:
+                raise SystemExit(f"Staged contact identifiers changed: {ids}")
             db.execute("DELETE FROM staged_contacts")
             db.executemany("INSERT INTO staged_contacts VALUES (?,?)", zip(ids, contacts))
             db.execute("PRAGMA query_only = ON")
@@ -75,8 +78,8 @@ def check(with_cli=False):
     if remaining:
         raise SystemExit(f"Missing scenarios: {sorted(remaining)}")
     if with_cli:
-        print("Convert Flower reproduced all 27 decisions and record numbers.")
-    print("All 81 ticket findings across 27 assignments agree with SQLite.")
+        print("Convert Flower reproduced all 216 decisions and record numbers.")
+    print("All 648 ticket findings across 216 assignments agree with SQLite.")
 
 
 if __name__ == "__main__":

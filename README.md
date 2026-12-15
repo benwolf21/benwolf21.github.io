@@ -17,7 +17,7 @@ The [comparison test](qa/verify.py) runs the same JavaScript that powers the exe
 | [Find a missing request](https://benwolf21.github.io/pagination/) | Does the website show exactly what the local server returned on each page, including the skipped request? |
 | [Prioritize replies](https://benwolf21.github.io/queue/) | Do the order, time remaining and warning match the database for both times and every combination of replies? |
 | [Keep a promise](https://benwolf21.github.io/queue/) | Simulate a reply to T-41. Compare the promised update with the 10:15 deadline. The browser and [SQL review](https://github.com/benwolf21/technical-support-portfolio/blob/main/sql/promises.sql) must agree across both shifts, five review times and six possible update histories. |
-| [Check an import](https://benwolf21.github.io/imports/) | Do all 81 ticket findings match the approved recipients across 27 possible assignments? |
+| [Check an import](https://benwolf21.github.io/imports/) | Do all 648 ticket findings match the approved recipients across 216 possible assignments? |
 | [Review adoption](https://benwolf21.github.io/adoption/) | Do both teams’ counts agree for the published example and all 256 ways four people can use the tool over two weeks? |
 
 With Git, Python 3.9+ and Node.js 22+ available, start in an empty directory. The two repositories sit side by side. The support version below matches the one used in GitHub Actions.
@@ -47,7 +47,9 @@ The [import review](https://benwolf21.github.io/imports/) keeps one row per orig
 
 To repeat just the import comparison after the setup above, run `python3 qa/import_parity.py` from the site repository.
 
-Open **Reproduce with Convert Flower** in the exercise to download the confirmed ticket list and the proposed contacts. The approved file stays fixed when assignments change. With the [current Convert Flower CLI](https://github.com/benwolf21/convert-flower/blob/main/docs/reconcile.md) on your PATH, run `python3 qa/import_parity.py --with-cli` to compare both files against SQL for all 27 scenarios. Only one should pass. Five contain swaps and 21 have missing or ambiguous matches.
+Open **Reproduce with Convert Flower** in the exercise to download the confirmed ticket list and the proposed contacts. The approved file stays fixed when assignments change. With the [current Convert Flower CLI](https://github.com/benwolf21/convert-flower/blob/main/docs/reconcile.md) on your PATH, run `python3 qa/import_parity.py --with-cli` to compare both files against SQL for all 216 scenarios. Only one should pass. Five contain swaps and 21 have duplicate assignments among three-digit IDs. The remaining 189 include at least one ID that lost its leading zeros.
+
+Choose **Try a spreadsheet error**. The staged file contains `1` for North, while ticket A still expects `001`. Check the approved directory before changing the ID. A short number could be a different account in another system. Save both files again and check that only the staged contact file changed.
 
 From the repository root, run the logic and content checks with Node.js 22 or newer.
 

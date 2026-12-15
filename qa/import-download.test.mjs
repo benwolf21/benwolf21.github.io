@@ -42,3 +42,17 @@ test('the local command compares both recipient columns against the downloaded h
   const command = html.match(/<code id="command">([^<]+)<\/code>/)[1]
   assert.equal(command,'convert-flower check-join tickets.csv contacts.csv --key account --expected-column expected --actual-column contact')
 })
+
+test('spreadsheet conversion never silently repairs a stripped identifier',async()=>{
+  const {inspect,stagedCSV}=await import('../imports/reconcile.mjs')
+  const altered=['1','002','003']
+  assert.equal(inspect(altered).decision,'hold')
+  assert.deepEqual(inspect(altered).unmatched,[0])
+  assert.equal(stagedCSV(altered),'account,contact\r\n1,North\r\n002,East\r\n003,West\r\n')
+  assert.deepEqual(inspect(['1','2','3']).unmatched,[0,1,2])
+  assert.equal(inspect(['1','2','3']).output,0)
+  assert.deepEqual(inspect(ids).unmatched,[])
+  for(const bad of ['01','0001','+1',' 1','1,North','1\n','1.0','4',1]){
+    assert.throws(()=>stagedCSV([bad,'002','003']))
+  }
+})
