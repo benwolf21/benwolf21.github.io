@@ -1,5 +1,9 @@
 import {blank,stagedIDs,original,inspect,reviewCSV,ticketsCSV,stagedCSV} from './reconcile.mjs'
 const en={
+  blankTitle:'Can two blank account numbers match?',
+  blankIntro:'Ticket A and the North contact both have two spaces where their account numbers should be. An earlier check treated those spaces as a match. Correct one file at a time and see when it’s safe to try the import.',
+  swapTitle:'Did the right people get their tickets?',
+  swapIntro:'Three tickets went in. Three rows came out. East and West traded account numbers, so two tickets would go to the wrong people. Use the approved list to fix both contacts.',
   label:'Implementation · Fictional data',title:'Which ticket went missing?',
   intro:'A service team is moving three tickets to a new system. Each ticket should reach one contact. Compare the export with the customer’s confirmed directory, then correct the account numbers.',
   heading:'Import preview',ticket:'Ticket / account',contact:'Recipient',check:'Check',
@@ -29,6 +33,10 @@ const en={
   guide:'Run the CSV check in Convert Flower ↗',sql:'Check the recipients with SQL ↗'
 }
 const fr={
+  blankTitle:'Deux comptes vides correspondent-ils ?',
+  blankIntro:'Le numéro de compte du ticket A et celui du contact Nord contiennent chacun deux espaces. Un ancien contrôle y voyait une correspondance. Corrigez un fichier à la fois pour voir quand vous pouvez tester l’import.',
+  swapTitle:'Les tickets arrivent-ils au bon endroit ?',
+  swapIntro:'Trois tickets donnent trois lignes. Les numéros de compte de l’Est et de l’Ouest ont été inversés. Deux tickets iraient au mauvais destinataire. Corrigez les deux contacts à l’aide du répertoire validé.',
   label:'Mise en service · Données fictives',title:'Quel ticket a disparu ?',
   intro:'Une équipe transfère trois tickets vers un nouveau système. Chaque ticket doit parvenir à un seul contact. Comparez l’export avec le répertoire validé par le client, puis corrigez les numéros de compte.',
   heading:'Aperçu de l’import',ticket:'Ticket / compte',contact:'Destinataire',check:'Contrôle',
@@ -58,14 +66,30 @@ const fr={
   guide:'Vérifier un fichier CSV avec Convert Flower ↗',sql:'Vérifier les destinataires en SQL ↗'
 }
 const el=id=>document.getElementById(id)
-let assignments=[...original], missingID=false
+const requested=new URLSearchParams(location.search).get('case')
+const initial=['blank','swap'].includes(requested)?requested:'original'
+let assignments, missingID, exercise
+function start(name){
+  exercise=name
+  missingID=name==='blank'
+  if(missingID) assignments=[blank,'002','003']
+  else if(name==='swap') assignments=['001','003','002']
+  else if(name==='short') assignments=['1','002','003']
+  else assignments=[...original]
+  render()
+}
 function render(){
   const french=location.hash==='#fr',t=french?fr:en
   document.documentElement.lang=french?'fr':'en'
-  document.title=t.title+' · Ben Abrahami'
+
   document.querySelector('.brand').href=french?'../fr.html#work':'../#work'
   Object.assign(el('language'),french?{lang:'en',textContent:'English',href:'#en'}:{lang:'fr',textContent:'Français',href:'#fr'})
   for(const key of ['label','title','intro','heading','ticket','contact','check','edit','reference','restore','spaces','erase','strip','sheet','reset','save','hint','guide','sql','reproduce','instructions','tickets','contacts','run','outcomes','repeat'])el(key).textContent=t[key]
+  if(exercise==='blank'||exercise==='swap'){
+    el('title').textContent=t[exercise+'Title']
+    el('intro').textContent=t[exercise+'Intro']
+  }
+  document.title=el('title').textContent+' · Ben Abrahami'
   function update(){
     el('restore').hidden=!missingID
     const {rows,decision,output,unmatched}=inspect(assignments,missingID)
@@ -115,9 +139,7 @@ el('save').onclick=()=>download('ticket-review.csv',reviewCSV(assignments,missin
 el('tickets').onclick=()=>download('tickets.csv',ticketsCSV(missingID))
 el('contacts').onclick=()=>download('contacts.csv',stagedCSV(assignments))
 el('erase').onclick=()=>{
-  missingID=true
-  assignments=[blank,'002','003']
-  render()
+  start('blank')
   el('decision').focus()
 }
 el('restore').onclick=()=>{
@@ -126,11 +148,9 @@ el('restore').onclick=()=>{
   el('decision').focus()
 }
 el('strip').onclick=()=>{
-  missingID=false
-  assignments=['1','002','003']
-  render()
+  start('short')
   el('decision').focus()
 }
-el('reset').onclick=()=>{missingID=false;assignments=[...original];render()}
+el('reset').onclick=()=>start(initial)
 window.addEventListener('hashchange',render)
-render()
+start(initial)
