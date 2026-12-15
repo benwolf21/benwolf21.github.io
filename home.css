@@ -23,6 +23,7 @@ figure{margin:0}
 video,img{display:block;width:100%;border-radius:10px}
 video{aspect-ratio:16/9;background:#103336}
 figcaption{font-size:.83rem;color:#525456;gap:.4rem;margin-top:.5rem}
+.pair picture{width:100%}
 .pair img{aspect-ratio:1.62;object-fit:contain;margin-bottom:1.4rem}
 .pair section{display:flex;flex-direction:column;align-items:start}
 .pair a{margin-top:auto}
