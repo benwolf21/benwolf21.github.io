@@ -8,6 +8,13 @@ const history=[
 ]
 export const clock=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
 
+export function replyState(minutes){
+  if(minutes===null)return 'answered'
+  if(minutes<0)return 'overdue'
+  if(minutes===0)return 'due_now'
+  return minutes<=15?'due_soon':'waiting'
+}
+
 export function snapshot(now,handled=new Set()){
   const tickets=new Map()
   for(const [id,time,kind] of history){
@@ -25,6 +32,7 @@ export function snapshot(now,handled=new Set()){
       row.since=null
     }
     row.left=row.since===null?null:row.since+60-now
+    row.state=replyState(row.left)
   }
   return rows.sort((a,b)=>(a.left??Infinity)-(b.left??Infinity)||a.id.localeCompare(b.id))
 }
