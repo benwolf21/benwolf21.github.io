@@ -112,3 +112,24 @@ test('ties, slower trials and the absence of comparable pairs stay distinct',()=
   trial.paper.forEach(row=>row.help=true)
   assert.deepEqual(review(trial).comparison,{people:[],delta:null})
 })
+
+test('a new failure retires prior passes and preserves every other failure',async()=>{
+  const {checks,recordCheck,readiness}=await import('../pilot/review.mjs')
+  const states=['verified','failed','unknown','recheck']
+  for(const orders of states)for(const routing of states)for(const restore of states){
+    const before=Object.freeze({orders,routing,restore})
+    for(const key of checks){
+      const stopped=recordCheck(before,key,'failed')
+      assert.equal(readiness(stopped),'stop')
+      const repaired=recordCheck(stopped,key,'verified')
+      assert.notEqual(readiness(repaired),'supervised')
+      for(const other of checks.filter(k=>k!==key)){
+        assert.equal(repaired[other],before[other]==='verified'?'recheck':before[other])
+      }
+      const complete=checks.reduce((r,k)=>recordCheck(r,k,'verified'),repaired)
+      assert.equal(readiness(complete),'supervised')
+    }
+  }
+  assert.throws(()=>recordCheck({},'orders','recheck'))
+  assert.throws(()=>recordCheck({},'other','failed'))
+})

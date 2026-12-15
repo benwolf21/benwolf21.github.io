@@ -53,6 +53,19 @@ export function review(round) {
 
 // Simulated checks for a supervised shift. A failed check overrides unknowns.
 export const checks=['orders','routing','restore']
+// A failure changes the trial conditions. Keep other failures visible and
+// require fresh evidence for anything verified before this failure.
+export function recordCheck(results,key,state){
+  if(!checks.includes(key)||!['unknown','verified','failed'].includes(state)){
+    throw new Error('Invalid shift check')
+  }
+  const next={...results,[key]:state}
+  if(state==='failed'){
+    for(const other of checks)if(next[other]==='verified')next[other]='recheck'
+  }
+  return next
+}
+
 export function readiness(results){
   if(checks.some(key=>results[key]==='failed'))return 'stop'
   if(checks.every(key=>results[key]==='verified'))return 'supervised'
@@ -69,7 +82,7 @@ export function handoff(stats,results,t,seconds){
   if(stats.decision==='review'){
     lines.push(t[readiness(results)],t.replies[2],t.simulate+'\n'+checks.map(key=>{
       const state=results[key]
-      const index=state==='verified'?1:state==='failed'?2:0
+      const index=state==='verified'?1:state==='failed'?2:state==='recheck'?3:0
       return t.checks[key]+' — '+t.states[index]
     }).join('\n'))
     const steps=recovery(results,t)

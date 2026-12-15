@@ -1,4 +1,4 @@
-import {rounds,review,checks,readiness,handoff,recovery} from './review.mjs'
+import {rounds,review,checks,recordCheck,readiness,handoff,recovery} from './review.mjs'
 
 const el=id=>document.getElementById(id)
 const choices=['pause','repeat','review']
@@ -19,8 +19,8 @@ const en={
     routing:'Trace the affected item from its order to the station tickets. Confirm one copy at the intended station and none elsewhere before resuming preparation.',
     restore:'Restore a backup in a separate test workspace. Compare the latest inscription on each restored order with the paper register. Leave live orders untouched.'
   },
-  states:['Unchecked','Verified','Failed'],
-  hold:'Wait for the remaining checks. Keep using the paper register.',
+  states:['Unchecked','Verified','Failed','Check again'],
+  hold:'Wait for the remaining checks. Repeat any checks that passed before a failure. Keep using the paper register.',
   stop:'Stop the trial. Keep paper as the official record. Review the failure with the shift lead, reconcile open orders and repeat the checks before restarting.',
   supervised:'Recommend one more supervised shift for approval. Keep the paper register and stop on any loss, duplicate, routing error or failed recovery.',
   label:'Customer success  /  Fictional training exercise',
@@ -62,8 +62,8 @@ const fr={
     routing:'Retrouvez l’article sur la commande et les tickets de production. Avant de reprendre la préparation, vérifiez qu’il figure une seule fois au bon poste et à aucun autre.',
     restore:'Restaurez une copie de sauvegarde dans un espace de test distinct. Comparez la dernière inscription de chaque commande avec le registre papier. Ne modifiez pas les commandes en cours.'
   },
-  states:['À vérifier','Validé','Échec'],
-  hold:'Attendez la fin des contrôles. Continuez à utiliser le registre papier.',
+  states:['À vérifier','Validé','Échec','À refaire'],
+  hold:'Attendez la fin des contrôles. Refaites les contrôles validés avant un échec. Continuez à utiliser le registre papier.',
   stop:'Suspendez l’essai. Le registre papier fait foi. Avec le responsable, examinez l’échec, vérifiez les commandes en cours et refaites les contrôles avant de reprendre.',
   supervised:'Proposez un service supplémentaire sous supervision, avec l’accord du responsable. Gardez le registre papier. Arrêtez au premier oubli, doublon, problème de transmission ou échec de restauration.',
   label:'Accompagnement client  /  Exercice fictif',
@@ -168,6 +168,17 @@ function render(){
   if(last){
     el('simulate').textContent=t.simulate
     const update=()=>{
+      for(const key of checks){
+        const input=el('check-'+key)
+        const stale=results[key]==='recheck'
+        if(stale && !input.querySelector('[value="recheck"]')){
+          const option=new Option(t.states[3],'recheck')
+          option.disabled=true
+          input.add(option)
+        }
+        if(!stale)input.querySelector('[value="recheck"]')?.remove()
+        input.value=results[key]||'unknown'
+      }
       el('outcome').textContent=t[readiness(results)]
       const steps=recovery(results,t)
       const panel=el('recovery')
@@ -185,8 +196,10 @@ function render(){
       select.id='check-'+key
       label.htmlFor=select.id
       states.forEach((state,j)=>select.add(new Option(t.states[j],state)))
-      select.value=results[key]||'unknown'
-      select.onchange=()=>{results[key]=select.value;update()}
+      select.onchange=()=>{
+        Object.assign(results,recordCheck(results,key,select.value))
+        update()
+      }
       label.append(select)
       return label
     }))
