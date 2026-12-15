@@ -62,3 +62,9 @@ node --test counter/browser.mjs qa/browser.mjs adoption/browser.mjs pagination/b
 ```
 
 The browser suite serves files from the checkout through Playwright request interception. It blocks unexpected page requests and uses a fresh browser context for each fictional case. No running server or account is required.
+
+### Reproduce the payment comparison
+
+[Try Cancel and Cash](https://benwolf21.github.io/payment/) on the same fictional $6 order. The browser shows saved results, with a calculated balance assuming each request succeeded. No live orders or payment services are involved.
+
+With a full [Bakery Orders checkout](https://github.com/benwolf21/bakery-orders) alongside this repository, run `node qa/capture-payment.mjs ../bakery-orders`. It runs the order card and menu handlers from two pinned commits with a recording stand-in for the server. It compares all 16 combinations of revision, language and choice with the published examples. The [separate database exercise](https://github.com/benwolf21/technical-support-portfolio/blob/main/troubleshooting/cancel-payment.md) explains how to review past entries without modifying them.

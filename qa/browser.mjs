@@ -23,7 +23,7 @@ async function scenario(t,path,width){
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
     const file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname
-    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot|queue|shifts)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
+    if(url.origin!==origin || !/^\/(?:mark\.svg|style\.css|(?:imports|counter|pilot|queue|shifts|payment)\/[\w-]+\.(?:html|mjs|css))$/.test(file)){
       errors.push('Unexpected request: '+url.pathname)
       return route.abort()
     }
@@ -363,5 +363,34 @@ test('Work Hours: reject ambiguous rates and keep the original shifts across lan
     assert.equal(await total.innerText(),'On hold')
     assert.equal(await rate.inputValue(),'1,000')
     assert.equal(await page.locator('tbody tr').count(),2)
+  }
+})
+
+test('Payment: compare both controls and retain the menu language across a page translation',async t=>{
+  for(const width of [320,1280]){
+    const page=await scenario(t,'/payment/#fr',width)
+    const balances=()=>page.locator('.pair b').allTextContents()
+    await page.waitForSelector('html[lang=fr]')
+    assert.deepEqual(await balances(),['6 $','6 $'])
+    for(const [locale,label] of Object.entries({en:'Cancel',fr:'Annuler',es:'Cancelar',fa:'انصراف'})){
+      await page.selectOption('#locale',locale)
+      await page.locator('#Cancel').press('Enter')
+      assert.deepEqual(await balances(),['0 $','6 $'])
+      assert.equal(await page.innerText('#before bdi'),label)
+      assert.equal(await page.locator('#after bdi').count(),0)
+      await checkWidth(page)
+      await page.click('#Cash')
+      assert.deepEqual(await balances(),['0 $','0 $'])
+      assert.deepEqual(await page.locator('.pair bdi').allTextContents(),['Cash','Cash'])
+    }
+    await page.click('#Cancel')
+    await page.click('#language')
+    await page.waitForSelector('html[lang=en]')
+    assert.deepEqual(await balances(),['$0','$6'])
+    assert.equal(await page.inputValue('#locale'),'fa')
+    assert.equal(await page.innerText('#before bdi'),'انصراف')
+    await page.click('#counter')
+    assert.match(await page.innerText('#reply'),/receipt/)
+    await checkWidth(page)
   }
 })
