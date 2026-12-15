@@ -48,7 +48,25 @@ test('step through each request and switch languages without losing the investig
     assert.match(await page.locator('#story').innerText(),/Oubliée · 43/)
     await page.locator('#handoff').press('Enter')
     assert.ok(await page.locator('#reply').isVisible())
-    await fit()
+    for (const id of ['', '41', '42', '43', '44', '45']) {
+      await select.selectOption(id)
+      for (const lang of ['fr','en']) {
+        if (await page.locator('html').getAttribute('lang') !== lang) {
+          await page.locator('#language').press('Enter')
+          await page.waitForSelector('html[lang='+lang+']')
+        }
+        const french = lang === 'fr'
+        const reply = await page.locator('#reply').innerText()
+        const check = await page.locator('#acceptance').innerText()
+        const refs = text => text.match(/4[1-5]/g) || []
+        assert.deepEqual(refs(reply), !id ? [] : Number(id) < 43 ? [id,'43','43'] : [id])
+        assert.deepEqual(refs(check), [...(id ? [id] : []),'41','42','43','44','45'])
+        if (!id) assert.match(reply, french ? /cinq demandes/ : /All five/)
+        else if (Number(id) < 43) assert.match(reply, french ? /attend toujours/ : /still waiting/)
+        else assert.match(reply, french ? /Inutile de rouvrir/ : /leave that request closed/)
+        await fit()
+      }
+    }
     assert.deepEqual(errors,[])
     await page.close()
   }

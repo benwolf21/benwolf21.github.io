@@ -19,9 +19,15 @@ const en = {
   end:'The live reader gets an empty page. The frozen copy still has ticket 45. Both readers stop when a page has fewer than two tickets.',
   source:'IDs in order', total:'Full export', missing:'Missing', complete:'All five included',
   key:'Crossed out = skipped by offset. Gold = returned on this page. The full export combines all three pages.',
-  handoff:'What to tell the customer and how to check the fix',
-  customer:'Customer reply', reply:'Your export missed ticket 43 when ticket 41 closed. Ticket 43 is still open. Please use the queue for follow-up and hold the export. I’ll compare a fresh export against the starting list before confirming it’s safe to use.',
-  engineering:'Release check', acceptance:'Save the starting IDs. Close ticket 41 after the first request. Require exactly 41, 42, 43, 44 and 45 in order, once each. Repeat with no closure. A frozen export records the starting state, so check current status before replying.',
+  handoff:'What would you tell the customer?',
+  customer:'Sample reply for this example',
+  reply(closed, missing) {
+    if (!missing) return 'All five requests appear once in the report. Nothing changed while the app copied them. Please check the current list before following up in case someone has already replied.'
+    if (closed === missing) return `Request #${missing} closed while the app was copying the list. It belongs in the report because it was open when the app started copying. I’ll send a corrected report. You can leave that request closed.`
+    return `When #${closed} closed, the app skipped #${missing}. That person is still waiting. Please open #${missing} in the app and follow up now. I’ll check the other four requests and send a corrected report.`
+  },
+  engineering:'How to check the fix',
+  acceptance:closed => (closed ? `Close #${closed} after the app copies the first two requests.` : 'Leave all five requests open.') + ' Check that the corrected report lists 41, 42, 43, 44 and 45 in order, once each. Then check that the app still shows the latest status for each person.',
   guide:'Run the HTTP and SQL checks ↗', queue:'Try support triage →'
 }
 const fr = {
@@ -43,9 +49,15 @@ const fr = {
   end:'La file en temps réel renvoie une page vide. La copie figée contient encore le ticket 45. La lecture s’arrête dès qu’une page contient moins de deux tickets.',
   source:'Identifiants dans l’ordre', total:'Export complet', missing:'Ticket absent', complete:'Cinq tickets sur cinq',
   key:'Biffé = position sautée. Doré = ticket renvoyé sur cette page. L’export complet regroupe les trois pages.',
-  handoff:'Incident initial · Réponse au client et vérification',
-  customer:'Réponse au client', reply:'Votre export a omis le ticket 43 à la fermeture du ticket 41. Le ticket 43 est toujours ouvert. Pour le suivi, utilisez la file et mettez l’export de côté. Je comparerai un nouvel export à la liste initiale avant de vous confirmer que vous pouvez l’utiliser.',
-  engineering:'Avant la mise en production', acceptance:'Conserver les identifiants initiaux. Fermer le ticket 41 après la première requête. Vérifier que les tickets 41, 42, 43, 44 et 45 apparaissent dans cet ordre, une seule fois chacun. Répéter sans fermer de ticket. L’export figé reflète l’état initial. Vérifier l’état actuel avant de répondre.',
+  handoff:'Que répondre au client ?',
+  customer:'Réponse possible pour cet exemple',
+  reply(closed, missing) {
+    if (!missing) return 'Les cinq demandes figurent chacune une seule fois dans le rapport. La liste est restée stable pendant la copie. Avant de répondre, vérifiez dans l’application si quelqu’un s’en est déjà occupé.'
+    if (closed === missing) return `La demande nº ${missing} a été clôturée pendant la copie. Elle doit figurer dans le rapport car elle était ouverte au début de la copie. Je vous enverrai un rapport corrigé. Inutile de rouvrir cette demande.`
+    return `À la clôture de la demande nº ${closed}, l’application a sauté la demande nº ${missing}. Cette personne attend toujours. Merci de lui répondre dès maintenant depuis la demande nº ${missing}. Je vérifierai les quatre autres demandes et vous enverrai un rapport corrigé.`
+  },
+  engineering:'Comment vérifier la correction',
+  acceptance:closed => (closed ? `Clôturez la demande nº ${closed} après la copie des deux premières demandes.` : 'Laissez les cinq demandes ouvertes.') + ' Vérifiez que les demandes 41, 42, 43, 44 et 45 apparaissent dans cet ordre, une seule fois chacune dans le rapport corrigé. Vérifiez ensuite que l’application affiche toujours le statut actuel de chaque demande.',
   guide:'Exécuter les contrôles HTTP et SQL ↗', queue:'Trier les tickets →'
 }
 const el = id => document.getElementById(id)
@@ -100,7 +112,10 @@ function render() {
   el('queue').href = french ? '../queue/#fr' : '../queue/'
   Object.assign(el('language'), french ? {lang:'en', textContent:'English', href:'#en'} : {lang:'fr', textContent:'Français', href:'#fr'})
   showStory(t)
-  for (const key of ['label','title','intro','experiment','tutorial','when','key','handoff','customer','reply','engineering','acceptance','guide','queue']) el(key).textContent = t[key]
+  for (const key of ['label','title','intro','experiment','tutorial','when','key','handoff','customer','engineering','guide','queue']) el(key).textContent = t[key]
+  const [missing] = replay(closed).missing
+  el('reply').textContent = t.reply(closed, missing)
+  el('acceptance').textContent = t.acceptance(closed)
   el('close').lastElementChild.textContent = t.none
   el('pages').setAttribute('aria-label', t.page)
   buttons.forEach((button,i) => {
